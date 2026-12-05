@@ -465,7 +465,8 @@
                 field.style.display = isOrg ? '' : 'none';
                 document.getElementById('organisation_name').required = isOrg;
             };
-            type.addEventListener('change', sync);
+            // jQuery listener: Select2 triggers change through jQuery, not as a native event.
+            $(type).on('change', sync);
             sync();
         })();
     </script>

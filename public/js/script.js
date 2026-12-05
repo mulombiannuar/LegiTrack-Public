@@ -71,9 +71,83 @@
     $(this).parent('.video').replaceWith(video);
   });
 
-  // niceSelect
+  // Toasts (flash messages)
+  // Close on ×; success/info toasts close themselves after data-autohide ms,
+  // pausing while hovered or focused so they can be read.
+  $('.lt-toast').each(function () {
+    var $toast = $(this);
+    var delay = parseInt($toast.data('autohide'), 10);
+    var remaining = delay;
+    var started;
+    var timer;
 
-  $('select:not(.ignore)').niceSelect();
+    function close() {
+      clearTimeout(timer);
+      $toast.addClass('is-leaving');
+      setTimeout(function () { $toast.remove(); }, 200);
+    }
+
+    function start() {
+      clearTimeout(timer);
+      started = Date.now();
+      timer = setTimeout(close, remaining);
+    }
+
+    function pause() {
+      clearTimeout(timer);
+      remaining -= Date.now() - started;
+    }
+
+    $toast.find('.lt-toast__close').on('click', close);
+
+    if (delay > 0) {
+      $toast.find('.lt-toast__timer').css('animation-duration', delay + 'ms');
+      $toast.on('mouseenter focusin', pause).on('mouseleave focusout', start);
+      start();
+    }
+  });
+
+  // Select2
+  // Every <select> without the .ignore class becomes a Select2 dropdown.
+  // Selects added later (e.g. AJAX-loaded sub-county, ward or term lists)
+  // are picked up by the observer below, so pages need no extra calls.
+  function initSelect2(context) {
+    $(context).find('select:not(.ignore)').addBack('select:not(.ignore)').each(function () {
+      var $select = $(this);
+      if ($select.hasClass('select2-hidden-accessible')) {
+        return;
+      }
+      var $placeholder = $select.find('option[value=""]').first();
+      $select.select2({
+        // Full width for form fields; inline filter selects keep their own width.
+        width: $select.is('.form-control, .w-100') ? '100%' : 'resolve',
+        placeholder: $placeholder.length ? $placeholder.text().trim() : undefined,
+        allowClear: false,
+        // Hide the search box for short lists (e.g. sort, yes/no).
+        minimumResultsForSearch: 8,
+        dropdownParent: $select.closest('.modal').length ? $select.closest('.modal') : $(document.body)
+      });
+      // Let form-field selects match the height and font of .form-control inputs.
+      if ($select.hasClass('form-control')) {
+        $select.next('.select2-container').addClass('select2-form-control');
+      }
+    });
+  }
+  window.initSelect2 = initSelect2;
+
+  initSelect2(document);
+
+  if (window.MutationObserver) {
+    new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        $(mutation.addedNodes).each(function () {
+          if (this.nodeType === 1 && !$(this).closest('.select2-container').length) {
+            initSelect2(this);
+          }
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
 
   // blog post-slider
   $('.post-slider').slick({

@@ -6,6 +6,7 @@ use App\Http\Controllers\PagesController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PagesController::class, 'homePage'])->name('home');
+Route::get('privacy-policy', [PagesController::class, 'privacyPolicyPage'])->name('privacy-policy');
 Route::post('logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Auth routes

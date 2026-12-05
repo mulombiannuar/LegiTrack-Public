@@ -12,6 +12,7 @@
                              var CurrentYear = new Date().getFullYear()
                              document.write(CurrentYear)
                          </script>. Designed & Developed by <a href="https://mulan.co.ke">Mulan Technologies</a>
+                         | <a href="{{ route('privacy-policy') }}">Privacy Policy</a>
                      </p>
                  </div>
              </div>
