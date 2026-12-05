@@ -173,6 +173,21 @@ class TrackerPagesTest extends TestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), '/api/public/bills?') && str_contains($r->url(), 'year=2025') && str_contains($r->url(), 'sponsor=12') && str_contains($r->url(), 'category=money'));
     }
 
+    public function test_the_about_page_explains_the_process_with_real_figures(): void
+    {
+        $this->fakeApi(['legitrack.test/api/get-about-stats' => Http::response(['data' => ['data' => ['published_bills' => 3, 'feedbacks_count' => 1310, 'all_contributors' => 1507, 'active_contributors' => 6]]])]);
+
+        $this->get('/about-us')->assertOk()
+            ->assertSee('Follow every Bill in the Parliament of Kenya, and have your say')
+            ->assertSeeInOrder(['3', 'Bills published', '1', 'Became law', '1,310', 'Comments from the public', '1,507', 'People registered'])
+            ->assertSeeInOrder(['Published', 'First Reading', 'Committee and public participation', 'Second Reading', 'Third Reading', 'The other House', 'Assent by the President'])
+            ->assertSee(route('search', ['open' => 1]))
+            ->assertSee(route('tracker'))->assertSee(route('calendar'))->assertSee(route('statistics'))
+            ->assertDontSee('data-count', false);
+
+        $this->get('/about-us?lang=sw')->assertOk()->assertSee('Jinsi Mswada unavyokuwa sheria')->assertSee('Fuatilia kila Mswada katika Bunge la Kenya');
+    }
+
     public function test_short_links_go_to_the_bill(): void
     {
         $this->fakeApi();
