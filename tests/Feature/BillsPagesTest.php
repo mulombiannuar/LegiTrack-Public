@@ -96,6 +96,28 @@ class BillsPagesTest extends TestCase
         $this->get('/bills?status=everything')->assertSessionHasErrors('status');
     }
 
+    public function test_bills_can_be_filtered_by_year(): void
+    {
+        Http::fake([
+            'legitrack.test/up' => Http::response('', 200),
+            'legitrack.test/api/get-house-categories*' => Http::response(['data' => ['data' => [['id' => 1, 'name' => 'National Assembly of Kenya']]]]),
+            'legitrack.test/api/public/bills*' => Http::response(['data' => ['bills' => [$this->bill(['number' => 'National Assembly Bills No. 3 of 2025'])], 'meta' => [
+                'total' => 1, 'page' => 1, 'last_page' => 1, 'per_page' => 12, 'status_counts' => ['before_parliament' => 1], 'open_for_comment' => 0,
+                'years' => [['year' => 2026, 'total' => 29], ['year' => 2025, 'total' => 12]],
+            ]]]),
+        ]);
+
+        $page = $this->get('/bills?year=2025')->assertOk();
+        $page->assertSee('<option value="">All years</option>', false)
+            ->assertSee('<option value="2025" selected>2025 (12)</option>', false)
+            ->assertSee('<option value="2026" >2026 (29)</option>', false)
+            ->assertSee('1 Bill published in 2025')
+            ->assertSee('export.csv?year=2025', false);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/api/public/bills?') && str_contains($r->url(), 'year=2025'));
+
+        $this->get('/bills?year=1800')->assertSessionHasErrors('year');
+    }
+
     public function test_an_empty_parliament_says_no_bills_are_published_yet(): void
     {
         $this->fakeList([], ['before_parliament' => 0, 'passed' => 0, 'became_law' => 0, 'did_not_proceed' => 0], 0);

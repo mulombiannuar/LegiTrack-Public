@@ -59,6 +59,23 @@
                         @endforeach
                     </select>
                 @endif
+                @php
+                    // Years that have Bills, newest first; keep a chosen year even if no Bill matches it any more.
+                    $years = collect($meta['years'] ?? [])->pluck('total', 'year');
+                    if (! empty($filters['year']) && ! $years->has((int) $filters['year'])) {
+                        $years->put((int) $filters['year'], 0);
+                    }
+                    $years = $years->sortKeysDesc();
+                @endphp
+                @if ($years->isNotEmpty())
+                    <label class="sr-only" for="year">Year</label>
+                    <select name="year" id="year" onchange="this.form.submit()">
+                        <option value="">All years</option>
+                        @foreach ($years as $year => $count)
+                            <option value="{{ $year }}" @selected((int) ($filters['year'] ?? 0) === (int) $year)>{{ $year }} ({{ number_format($count) }})</option>
+                        @endforeach
+                    </select>
+                @endif
                 <label class="sr-only" for="category">Kind of Bill</label>
                 <select name="category" id="category" onchange="this.form.submit()">
                     <option value="">All kinds of Bills</option>
@@ -79,7 +96,7 @@
             </form>
 
             <p class="bills-count" aria-live="polite">
-                {{ number_format($meta['total'] ?? 0) }} {{ ($meta['total'] ?? 0) === 1 ? 'Bill' : 'Bills' }}@if (! empty($filters['q'])) matching “{{ $filters['q'] }}”@endif
+                {{ number_format($meta['total'] ?? 0) }} {{ ($meta['total'] ?? 0) === 1 ? 'Bill' : 'Bills' }}@if (! empty($filters['q'])) matching “{{ $filters['q'] }}”@endif {{ ! empty($filters['year']) ? 'published in '.$filters['year'] : '' }}
             </p>
 
             @forelse ($bills as $bill)
