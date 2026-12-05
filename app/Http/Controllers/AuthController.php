@@ -64,20 +64,20 @@ class AuthController extends Controller
             return redirect()->back()->with('error', 'Spam detected');
         }
 
-        $appName = config('app.name');
         $nextPage = $request->input('next', null);
         $requestData = $request->except(['_method', '_token', 'next']);
         $userData = $this->authService->register($requestData);
 
         if (empty($userData['status'])) {
-            return back()->with('warning', "An error has occured while creating your $appName account. Please try again later");
+            return back()->withInput($request->except(['password', 'password_confirmation']))
+                ->with('warning', 'We could not create your account just now. Please try again in a few minutes.');
         }
 
         // Use the extracted method to handle login
         $this->handleUserLogin($userData);
 
         return redirect($nextPage ?? route('home'))
-            ->with('success', "You have successfully registered on the {$appName} portal. You can now submit your comments for reviews and feedback on various published bills.");
+            ->with('success', 'Your account is ready and you are signed in. You can now follow Bills and make submissions on those open for public comment.');
     }
 
     public function showForgotPasswordForm(): View

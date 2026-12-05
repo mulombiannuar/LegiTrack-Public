@@ -71,6 +71,42 @@
     $(this).parent('.video').replaceWith(video);
   });
 
+  // Toasts (flash messages)
+  // Close on ×; success/info toasts close themselves after data-autohide ms,
+  // pausing while hovered or focused so they can be read.
+  $('.lt-toast').each(function () {
+    var $toast = $(this);
+    var delay = parseInt($toast.data('autohide'), 10);
+    var remaining = delay;
+    var started;
+    var timer;
+
+    function close() {
+      clearTimeout(timer);
+      $toast.addClass('is-leaving');
+      setTimeout(function () { $toast.remove(); }, 200);
+    }
+
+    function start() {
+      clearTimeout(timer);
+      started = Date.now();
+      timer = setTimeout(close, remaining);
+    }
+
+    function pause() {
+      clearTimeout(timer);
+      remaining -= Date.now() - started;
+    }
+
+    $toast.find('.lt-toast__close').on('click', close);
+
+    if (delay > 0) {
+      $toast.find('.lt-toast__timer').css('animation-duration', delay + 'ms');
+      $toast.on('mouseenter focusin', pause).on('mouseleave focusout', start);
+      start();
+    }
+  });
+
   // Select2
   // Every <select> without the .ignore class becomes a Select2 dropdown.
   // Selects added later (e.g. AJAX-loaded sub-county, ward or term lists)
