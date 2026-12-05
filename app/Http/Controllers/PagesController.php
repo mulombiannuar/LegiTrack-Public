@@ -47,6 +47,18 @@ class PagesController extends Controller
         return view('app.pages.about_page', $pageData);
     }
 
+    public function privacyPolicyPage(): View
+    {
+        $pageData = [
+            'page_name' => 'pages',
+            'title' => 'Privacy Policy',
+            'contact_email' => config('mail.from.address'),
+            'effective_date' => '5 December 2026',
+        ];
+
+        return view('app.pages.privacy_policy_page', $pageData);
+    }
+
     public function contactPage(): View
     {
         $pageData = [

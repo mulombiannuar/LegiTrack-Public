@@ -60,6 +60,8 @@
                         placeholder="Confirm your password" autocomplete="off" value="{{ old('password') }}" required>
                 </div>
             </div>
+            <p class="small text-muted mb-0">By registering, you agree to how we handle your personal data as set out
+                in our <a href="{{ route('privacy-policy') }}" target="_blank">Privacy Policy</a>.</p>
             <button type="submit" class="btn btn-success font-weight-bold mt-3 disable-button"
                 id="register-button">Register now</button>
         </fieldset>
