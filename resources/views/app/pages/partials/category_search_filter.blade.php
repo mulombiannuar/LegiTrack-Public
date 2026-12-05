@@ -1,11 +1,12 @@
  <div class="category-search-filter" id="search-filter">
      <div class="row">
          <div class="col-md-6 text-center text-md-left">
-             <strong>Sort By</strong>
-             <select>
-                 <option value="0">Most Recent</option>
-                 <option value="1">Most Popular</option>
-                 <option value="2">Oldest Bill</option>
+             <label for="home-sort" class="mb-0"><strong>{{ __('Sort') }}</strong></label>
+             {{-- Opens the Bills page sorted this way (the list below shows the most recent). --}}
+             <select id="home-sort" onchange="if (this.value) { window.location = this.value; }">
+                 <option value="" selected>{{ __('Recently updated') }}</option>
+                 <option value="{{ route('search', ['sort' => 'oldest']) }}">{{ __('Oldest first') }}</option>
+                 <option value="{{ route('search', ['sort' => 'title']) }}">{{ __('Title A-Z') }}</option>
              </select>
          </div>
          <div class="col-md-6 text-center text-md-right mt-2 mt-md-0">

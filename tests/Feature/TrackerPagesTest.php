@@ -163,6 +163,7 @@ class TrackerPagesTest extends TestCase
         foreach (['name="q"', 'name="house"', 'name="year"', 'name="category"', 'name="sponsor"'] as $field) {
             $home->assertSee($field, false);
         }
+        $home->assertSee('<option value="'.route('search', ['sort' => 'oldest']).'">Oldest first</option>', false);
         // The old fields the Bills page never used are gone.
         foreach (['parliamentary_term_id', 'bill_stage_id', 'sponsorship_type_id', 'name="_token"'] as $old) {
             $home->assertDontSee($old, false);
