@@ -21,6 +21,7 @@ class SearchBillsRequest extends FormRequest
             'status' => 'nullable|string|in:before_parliament,passed,became_law,did_not_proceed',
             'category' => 'nullable|string|in:ordinary,money,county,constitutional',
             'open' => 'nullable|boolean',
+            'year' => 'nullable|integer|min:1963|max:'.(now()->year + 1),
             'sort' => 'nullable|string|in:recent,oldest,title',
             'page' => 'nullable|integer|min:1|max:10000',
         ];
