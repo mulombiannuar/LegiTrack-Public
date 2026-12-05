@@ -9,8 +9,10 @@
                 <div class="col-md-6">
                     <div class="contact-us-content p-4">
                         <h1 class="pt-3">Got Something to Share? Contact Us!</h1>
-                        <p class="pt-3 pb-5">We'd love to hear from you! Whether you have a question, feedback, or just want
+                        <p class="pt-3 pb-4">We'd love to hear from you! Whether you have a question, feedback, or just want
                             to connect, feel free to reach out to us.</p>
+                        @include('partials.site_contact')
+                        @include('partials.site_social', ['class' => 'social-media-icons mb-4'])
                     </div>
                 </div>
                 <div class="col-md-6">

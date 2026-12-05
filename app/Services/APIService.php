@@ -138,6 +138,24 @@ class APIService
     }
 
     /** Wording used until LegiTrack answers (or if it cannot be reached). */
+    public const DEFAULT_SITE = [
+        'name' => null,
+        'short_name' => null,
+        'motto' => null,
+        'colors' => ['primary' => '#26447b', 'accent' => '#5c9fd2'],
+        'logos' => ['logo' => null, 'logo_white' => null, 'emblem' => null, 'favicon' => null, 'custom' => false],
+        'site' => [
+            'title' => null, 'description' => null, 'welcome_title' => null, 'welcome_text' => null, 'notice' => null,
+            'registration_enabled' => true, 'comments_enabled' => true,
+        ],
+        'contact' => ['email' => null, 'phone' => null, 'alt_phone' => null, 'address' => null, 'postal_address' => null, 'office_hours' => null, 'map_url' => null],
+        'social' => [],
+        'houses' => [],
+    ];
+
+    /** @var array<string, mixed>|null */
+    private ?array $site = null;
+
     public const DEFAULT_LEGISLATURE = [
         'name' => 'Parliament of Kenya',
         'kind' => 'parliament',
@@ -180,6 +198,35 @@ class APIService
         Cache::put('legitrack.legislature', $legislature, now()->addMinutes(10));
 
         return $this->legislature = $legislature;
+    }
+
+    /**
+     * Branding and content from LegiTrack's System Settings: logos, colours, contact details,
+     * social media, the homepage text, the notice banner and the registration and comment switches.
+     * Cached for 5 minutes once LegiTrack answers; the defaults keep the site working until then.
+     *
+     * @return array<string, mixed>
+     */
+    public function getSiteSettings(): array
+    {
+        if ($this->site !== null) {
+            return $this->site;
+        }
+
+        $cached = Cache::get('legitrack.site-settings');
+        if (is_array($cached)) {
+            return $this->site = $cached;
+        }
+
+        $site = $this->unwrap($this->apiRepository->getSiteSettings(), 'data');
+        if (empty($site['name'])) {
+            return $this->site = self::DEFAULT_SITE;
+        }
+
+        $site = array_replace_recursive(self::DEFAULT_SITE, $site);
+        Cache::put('legitrack.site-settings', $site, now()->addMinutes(5));
+
+        return $this->site = $site;
     }
 
     public function getHouseCategories(): array

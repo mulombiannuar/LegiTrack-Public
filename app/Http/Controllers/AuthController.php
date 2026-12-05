@@ -48,8 +48,12 @@ class AuthController extends Controller
             ->with('success', 'You have successfully logged in.');
     }
 
-    public function showRegistrationForm(): View
+    public function showRegistrationForm(): View|RedirectResponse
     {
+        if (! $this->registrationOpen()) {
+            return redirect()->route('login')->with('warning', 'New accounts cannot be created at the moment.');
+        }
+
         return view('auth.register', [
             'title' => 'Register',
             'counties' => $this->apiService->getCounties(),
@@ -59,6 +63,10 @@ class AuthController extends Controller
 
     public function register(RegisterUserRequest $request): RedirectResponse
     {
+        if (! $this->registrationOpen()) {
+            return redirect()->route('login')->with('warning', 'New accounts cannot be created at the moment.');
+        }
+
         // Honeypot validation: Reject if the hidden field is filled
         if (! empty($request->address)) {
             return redirect()->back()->with('error', 'Spam detected');
@@ -142,6 +150,12 @@ class AuthController extends Controller
 
         // Store the user role in session or cookie for further authenticated requests
         session(['role' => $user['role']]);
+    }
+
+    /** LegiTrack's System Settings > Public Website can close registration. */
+    private function registrationOpen(): bool
+    {
+        return (bool) ($this->apiService->getSiteSettings()['site']['registration_enabled'] ?? true);
     }
 
     /**

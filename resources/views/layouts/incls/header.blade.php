@@ -4,7 +4,8 @@
              <div class="col-md-12">
                  <nav class="navbar navbar-expand-lg navbar-light navigation">
                      <a class="navbar-brand" href="{{ route('home') }}">
-                         <img src="{{ asset('images/logos/legitrack-logo.png') }}" alt="LegiTrack" class="brand-logo">
+                         <img src="{{ ($site['logos']['custom'] ?? false) ? $site['logos']['logo'] : asset('images/logos/legitrack-logo.png') }}"
+                             alt="{{ $legislature['name'] ?? 'LegiTrack' }}" class="brand-logo">
                      </a>
                      <button class="navbar-toggler" type="button" data-toggle="collapse"
                          data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
@@ -60,11 +61,13 @@
                                          href="{{ route('login', ['next' => request()->path()]) }}"><i
                                              class="fa fa-sign-in"></i> Login</a>
                                  </li>
-                                 <li class="nav-item">
-                                     <a class="nav-link text-white add-button"
-                                         href="{{ route('register', ['next' => request()->path()]) }}"><i
-                                             class="fa fa-user-plus"></i> Register</a>
-                                 </li>
+                                 @if ($site['site']['registration_enabled'] ?? true)
+                                     <li class="nav-item">
+                                         <a class="nav-link text-white add-button"
+                                             href="{{ route('register', ['next' => request()->path()]) }}"><i
+                                                 class="fa fa-user-plus"></i> Register</a>
+                                     </li>
+                                 @endif
                              @endauth
                          </ul>
                      </div>
@@ -73,3 +76,9 @@
          </div>
      </div>
  </header>
+ @if (!empty($site['site']['notice']))
+     {{-- Notice banner (LegiTrack System Settings > Public Website) --}}
+     <div class="lt-site-notice" role="status">
+         <div class="container"><i class="fa fa-info-circle" aria-hidden="true"></i> {{ $site['site']['notice'] }}</div>
+     </div>
+ @endif

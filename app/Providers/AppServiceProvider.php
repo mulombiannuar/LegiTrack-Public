@@ -28,9 +28,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Pages are worded for the legislature LegiTrack serves (Parliament or a county assembly).
-        View::composer(['app.*', 'layouts.*', 'partials.*'], function ($view) {
+        View::composer(['app.*', 'layouts.*', 'partials.*', 'auth.*'], function ($view) {
             if (! $view->offsetExists('legislature')) {
                 $view->with('legislature', app(APIService::class)->getLegislature());
+            }
+            // Branding, contact details and switches from LegiTrack's System Settings.
+            if (! $view->offsetExists('site')) {
+                $view->with('site', app(APIService::class)->getSiteSettings());
             }
         });
     }
