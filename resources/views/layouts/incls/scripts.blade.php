@@ -6,7 +6,7 @@
  <script src="{{ asset('plugins/tether/js/tether.min.js') }}"></script>
  <script src="{{ asset('plugins/raty/jquery.raty-fa.js') }}"></script>
  <script src="{{ asset('plugins/slick/slick.min.js') }}"></script>
- <script src="{{ asset('plugins/jquery-nice-select/js/jquery.nice-select.min.js') }}"></script>
+ <script src="{{ asset('plugins/select2/js/select2.min.js') }}"></script>
  <script src="{{ asset('js/script.js') }}"></script>
  <script>
      document.addEventListener('DOMContentLoaded', function() {
