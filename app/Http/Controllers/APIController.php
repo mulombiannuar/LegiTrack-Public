@@ -71,7 +71,7 @@ class APIController extends Controller
         $billSubmitted = $this->apiService->submitFeedback($requestData);
 
         if (empty($billSubmitted['status'])) {
-            // Show Parliament's reason (e.g. the call for memoranda has closed) when there is one.
+            // Show LegiTrack's reason (e.g. the call for memoranda has closed) when there is one.
             $reason = collect($billSubmitted['errors'] ?? [])->first();
             $reason = $reason ? preg_replace('/^[^:]+:\s*/', '', (string) $reason) : null;
 
@@ -79,7 +79,7 @@ class APIController extends Controller
         }
         $trackingNumber = data_get($billSubmitted, 'data.data.tracking_number', '');
 
-        return back()->with('success', "Your submission (reference {$trackingNumber}) has been received by Parliament and sent to the committee considering this Bill. A confirmation email has been sent to you. Thank you for taking part.");
+        return back()->with('success', "Your submission (reference {$trackingNumber}) has been received by ".$this->apiService->getLegislature()['body'].' and sent to the committee considering this Bill. A confirmation email has been sent to you. Thank you for taking part.');
     }
 
     public function submitContact(SubmitContactRequest $request): RedirectResponse

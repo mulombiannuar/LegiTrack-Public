@@ -79,6 +79,11 @@ class APIRepository implements APIRepositoryInterface
         return $this->apiCallService->get('api/get-house-categories', 'Failed to fetch house categories');
     }
 
+    public function getLegislature(): array
+    {
+        return $this->apiCallService->get('api/get-legislature', 'Failed to fetch the legislature');
+    }
+
     public function getBillStages(): array
     {
         return $this->apiCallService->get('api/get-bill-stages', 'Failed to fetch bill stages');

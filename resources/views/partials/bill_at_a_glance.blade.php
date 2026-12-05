@@ -18,7 +18,7 @@
             <div><dt>Current stage</dt><dd>{{ $public['latest_outcome'] ?? $public['stage'] ?? '—' }}</dd></div>
             @if ($public['sponsor'])<div><dt>Sponsor</dt><dd>{{ $public['sponsor'] }}</dd></div>@endif
             @if ($public['gazette_published_at'])
-                <div><dt>Kenya Gazette</dt><dd>{{ $public['gazette_supplement_number'] ? 'Supplement No. '.$public['gazette_supplement_number'].', ' : '' }}{{ \Illuminate\Support\Carbon::parse($public['gazette_published_at'])->format('j M Y') }}</dd></div>
+                <div><dt>{{ $legislature['gazette'] ?? 'Gazette' }}</dt><dd>{{ $public['gazette_supplement_number'] ? 'Supplement No. '.$public['gazette_supplement_number'].', ' : '' }}{{ \Illuminate\Support\Carbon::parse($public['gazette_published_at'])->format('j M Y') }}</dd></div>
             @endif
         </dl>
         @foreach ($glanceDeadlines as $deadline)

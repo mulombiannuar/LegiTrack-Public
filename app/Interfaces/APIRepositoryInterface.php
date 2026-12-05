@@ -16,6 +16,9 @@ interface APIRepositoryInterface
 
     public function getHouseCategories(): array;
 
+    /** The legislature LegiTrack serves: name, Houses, Gazette and wording. */
+    public function getLegislature(): array;
+
     public function getBillStages(): array;
 
     public function getBillSponsors(): array;

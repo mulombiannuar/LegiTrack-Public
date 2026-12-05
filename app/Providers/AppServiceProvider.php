@@ -10,6 +10,8 @@ use App\Repositories\APICallRepository;
 use App\Repositories\APIRepository;
 use App\Repositories\AuthRepository;
 use App\Repositories\LogsRepository;
+use App\Services\APIService;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,10 +22,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(APIRepositoryInterface::class, APIRepository::class);
         $this->app->bind(APICallRepositoryInterface::class, APICallRepository::class);
         $this->app->bind(AuthRepositoryInterface::class, AuthRepository::class);
+        $this->app->scoped(APIService::class);
     }
 
     public function boot(): void
     {
-        //
+        // Pages are worded for the legislature LegiTrack serves (Parliament or a county assembly).
+        View::composer(['app.*', 'layouts.*', 'partials.*'], function ($view) {
+            if (! $view->offsetExists('legislature')) {
+                $view->with('legislature', app(APIService::class)->getLegislature());
+            }
+        });
     }
 }

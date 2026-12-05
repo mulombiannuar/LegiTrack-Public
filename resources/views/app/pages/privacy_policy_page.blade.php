@@ -28,7 +28,7 @@
                     <article class="privacy-content">
                         <p class="text-muted small">Effective date: {{ $effective_date }}</p>
 
-                        <p>LegiTrack lets you follow Bills in Parliament and take part in public participation by
+                        <p>LegiTrack lets you follow Bills in {{ $legislature['body'] }} and take part in public participation by
                             making submissions on them. This policy explains what personal data we collect when you use
                             this site, why we collect it, who we share it with and the rights you have over it. We handle
                             personal data in line with the Constitution of Kenya (Article 31) and the Data Protection Act,
@@ -73,7 +73,7 @@
                             <li>create and manage your account and let you sign in;</li>
                             <li>confirm that submissions come from real people, so public participation can be trusted;
                             </li>
-                            <li>deliver your submissions to Parliament and the committee considering the Bill;</li>
+                            <li>deliver your submissions to {{ $legislature['body'] }} and the committee considering the Bill;</li>
                             <li>send you confirmation emails, Bill updates you asked for, and replies to your messages;</li>
                             <li>produce statistics on participation, for example by county, which do not identify you;</li>
                             <li>keep the site secure and prevent abuse and spam;</li>
@@ -86,7 +86,7 @@
 
                         <h3 id="who-we-share-with" class="font-weight-bold">4. Who we share it with</h3>
                         <ul>
-                            <li><strong>Parliament and its committees.</strong> Your submissions, with your name, are sent
+                            <li><strong>{{ ucfirst($legislature['body']) }} and its committees.</strong> Your submissions, with your name, are sent
                                 to the House and committee considering the Bill. They may be included in committee
                                 reports, which are public documents.</li>
                             <li><strong>Identity verification.</strong> Where verification is on, your national ID number
@@ -105,7 +105,7 @@
 
                         <h3 id="retention" class="font-weight-bold">6. How long we keep it</h3>
                         <p>We keep your account data while your account is open. Submissions form part of the public
-                            participation record for a Bill and are kept as long as Parliament needs that record. Contact
+                            participation record for a Bill and are kept as long as {{ $legislature['body'] }} needs that record. Contact
                             messages and server logs are kept only as long as needed to deal with them and to keep the site
                             secure. When data is no longer needed, we delete it or make it anonymous.</p>
 

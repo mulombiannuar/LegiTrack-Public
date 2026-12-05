@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Interfaces\APIRepositoryInterface;
+use Illuminate\Support\Facades\Cache;
 
 class APIService
 {
+    /** @var array<string, mixed>|null */
+    private ?array $legislature = null;
+
     public function __construct(
         private readonly APIRepositoryInterface $apiRepository,
     ) {}
@@ -131,6 +135,51 @@ class APIService
     public function getBillVersion(int $billVersionId): array
     {
         return $this->apiRepository->getBillVersion($billVersionId);
+    }
+
+    /** Wording used until LegiTrack answers (or if it cannot be reached). */
+    public const DEFAULT_LEGISLATURE = [
+        'name' => 'Parliament of Kenya',
+        'kind' => 'parliament',
+        'body' => 'Parliament',
+        'all_houses_label' => 'Both Houses',
+        'gazette' => 'Kenya Gazette',
+        'statuses' => [
+            'before_parliament' => 'Before Parliament',
+            'passed' => 'Passed by Parliament',
+            'became_law' => 'Became law',
+            'did_not_proceed' => 'Did not proceed',
+        ],
+        'categories' => [],
+        'houses' => [],
+    ];
+
+    /**
+     * The legislature LegiTrack serves (Parliament, or one county assembly),
+     * so every page is worded for it. Kept for ten minutes once known.
+     *
+     * @return array<string, mixed>
+     */
+    public function getLegislature(): array
+    {
+        if ($this->legislature !== null) {
+            return $this->legislature;
+        }
+
+        $cached = Cache::get('legitrack.legislature');
+        if (is_array($cached)) {
+            return $this->legislature = $cached;
+        }
+
+        $legislature = $this->unwrap($this->apiRepository->getLegislature(), 'data.data');
+        if (empty($legislature['name'])) {
+            return $this->legislature = self::DEFAULT_LEGISLATURE; // asked once per page; cached only once LegiTrack answers
+        }
+
+        $legislature = array_replace(self::DEFAULT_LEGISLATURE, $legislature);
+        Cache::put('legitrack.legislature', $legislature, now()->addMinutes(10));
+
+        return $this->legislature = $legislature;
     }
 
     public function getHouseCategories(): array

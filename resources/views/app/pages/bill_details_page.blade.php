@@ -124,7 +124,7 @@
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" id="bill-passage-tab" data-toggle="pill" href="#bill-passage"
-                                        role="tab" aria-controls="bill-passage" aria-selected="false">Journey through Parliament</a>
+                                        role="tab" aria-controls="bill-passage" aria-selected="false">Journey through {{ $legislature['body'] }}</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" id="bill-sponsor-tab" data-toggle="pill" href="#bill-sponsor"
@@ -168,7 +168,7 @@
                                 {{-- Bill Passage --}}
                                 <div class="tab-pane fade" id="bill-passage" role="tabpanel"
                                     aria-labelledby="bill-passage-tab">
-                                    <h3 class="tab-title">Journey through Parliament</h3>
+                                    <h3 class="tab-title">Journey through {{ $legislature['body'] }}</h3>
                                     @include('partials.bill_tracker', ['tracker' => $public_bill['tracker'] ?? []])
                                 </div>
 
@@ -349,7 +349,7 @@
                                         <div class="row p-lg-3 p-sm-5 p-4 justify-content-center">
                                             <h3 class="tab-title">Submit Bill Feedback & Review </h3>
                                             <div class="w-100 alert alert-warning font-weight-bold">
-                                                You can only submit a review/feedback for this bill to Parliament for
+                                                You can only submit a review/feedback for this bill to {{ $legislature['body'] }} for
                                                 consideration once you are
                                                 logged in. Please click the button below to log in. If you don't have an
                                                 account, you will need to register.

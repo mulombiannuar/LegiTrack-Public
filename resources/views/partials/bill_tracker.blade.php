@@ -1,4 +1,4 @@
-{{-- A Bill's journey through Parliament: each milestone with its House, state and date. --}}
+{{-- A Bill's journey through Parliament or the county assembly: each milestone with its House, state and date. --}}
 @php
     $stateText = ['done' => 'Done', 'current' => 'In progress', 'next' => 'Next', 'stopped' => 'Stopped here', 'upcoming' => 'To come'];
     $stateIcon = ['done' => 'fa-check', 'current' => 'fa-circle', 'next' => 'fa-arrow-right', 'stopped' => 'fa-times', 'upcoming' => 'fa-circle-o'];
