@@ -215,7 +215,7 @@
                                                         <td>{{ $loop->iteration }}</td>
                                                         <td>
                                                             <a title="Click to view this bill version"
-                                                                href="{{ route('bill-version', $bill_version['id']) }}">
+                                                                href="{{ route('bill-version', [$bill_version['bill_slug'] ?? $slug, $bill_version['version_number']]) }}">
                                                                 V{{ $bill_version['version_number'] }}
                                                             </a>
                                                         </td>
@@ -224,7 +224,7 @@
                                                         </td>
                                                         <td>
                                                             <a title="Click to view this bill version"
-                                                                href="{{ route('bill-version', $bill_version['id']) }}"
+                                                                href="{{ route('bill-version', [$bill_version['bill_slug'] ?? $slug, $bill_version['version_number']]) }}"
                                                                 class="btn btn-sm btn-main-sm"><i
                                                                     class="fa fa-sign-in"></i>
                                                                 View Version</a>

@@ -127,14 +127,14 @@ class APIService
         return $this->unwrap($this->apiRepository->getUserPositions($userId), 'data');
     }
 
-    public function getBillVersions(int $billId): array
+    public function getBillVersions(string $billSlug): array
     {
-        return $this->apiRepository->getBillVersions($billId);
+        return $this->apiRepository->getBillVersions($billSlug);
     }
 
-    public function getBillVersion(int $billVersionId): array
+    public function getBillVersion(string $billSlug, string $versionNumber): array
     {
-        return $this->apiRepository->getBillVersion($billVersionId);
+        return $this->apiRepository->getBillVersion($billSlug, $versionNumber);
     }
 
     /** Wording used until LegiTrack answers (or if it cannot be reached). */

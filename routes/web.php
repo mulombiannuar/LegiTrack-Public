@@ -40,7 +40,8 @@ Route::controller(PagesController::class)
         Route::get('downloads/{slug}', 'getDownloadBySlug')->name('get-download');
         Route::get('media/{slug}', 'getMediaBySlug')->name('get-media');
         Route::get('unfollow/{token}', 'unfollowFromEmail')->name('unfollow')->middleware('throttle:20,1');
-        Route::get('/{id}/bill-version', 'getBillVersion')->name('bill-version');
+        // e.g. /finance-bill-2026/versions/2.0: the Bill's slug and the version number, never a database id.
+        Route::get('{slug}/versions/{number}', 'getBillVersion')->where('number', '[0-9]+(\\.[0-9]+)?')->name('bill-version');
         Route::get('/{slug}', 'getBillDetails')->name('get-bill-details');
     });
 
