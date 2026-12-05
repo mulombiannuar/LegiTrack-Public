@@ -68,6 +68,121 @@ class APIService
     }
 
     /**
+     * The stage-dates table: each Bill with the date it reached each step.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{columns: array, bills: array, meta: array}
+     */
+    public function getStageDates(array $filters): array
+    {
+        $data = $this->unwrap($this->apiRepository->getStageDates($filters), 'data');
+
+        return ['columns' => $data['columns'] ?? [], 'bills' => $data['bills'] ?? [], 'meta' => $data['meta'] ?? ['total' => 0, 'page' => 1, 'last_page' => 1, 'years' => []]];
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    public function exportStageDatesCsv(array $filters): ?string
+    {
+        return $this->apiRepository->exportStageDatesCsv($filters);
+    }
+
+    /**
+     * Sponsors and committees with published Bills, for the "more filters" panel. Kept for ten minutes.
+     *
+     * @return array{sponsors: array, committees: array}
+     */
+    public function getFilterOptions(): array
+    {
+        $cached = Cache::get('legitrack.filter-options');
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $result = $this->apiRepository->getFilterOptions();
+        $options = ['sponsors' => data_get($result, 'data.sponsors', []), 'committees' => data_get($result, 'data.committees', [])];
+        if (! empty($result['status'])) {
+            Cache::put('legitrack.filter-options', $options, now()->addMinutes(10));
+        }
+
+        return $options;
+    }
+
+    public function findBillSlugByNumber(int $year, string $code, int $number): ?string
+    {
+        return data_get($this->apiRepository->findBillByNumber($year, $code, $number), 'data.slug');
+    }
+
+    /**
+     * @param  array<string, string>  $versions
+     * @return array<string, mixed> empty when the Bill has fewer than two published versions
+     */
+    public function compareBillVersions(string $slug, array $versions): array
+    {
+        return $this->unwrap($this->apiRepository->compareBillVersions($slug, array_filter($versions)), 'data');
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function getStatistics(array $filters = []): array
+    {
+        return $this->unwrap($this->apiRepository->getStatistics($filters), 'data');
+    }
+
+    public function getCommittees(): array
+    {
+        return $this->unwrap($this->apiRepository->getCommittees(), 'data');
+    }
+
+    public function getCommittee(int $id): array
+    {
+        return $this->unwrap($this->apiRepository->getCommittee($id), 'data');
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    public function getCalendarEvents(): array
+    {
+        return $this->unwrap($this->apiRepository->getCalendar(), 'data.events');
+    }
+
+    public function getCalendarFeed(): ?string
+    {
+        return $this->apiRepository->getCalendarFeed();
+    }
+
+    public function getSavedSearches(): array
+    {
+        return $this->unwrap($this->apiRepository->getSavedSearches(), 'data');
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{saved: bool, message: ?string}
+     */
+    public function saveSearch(array $filters, ?string $name = null): array
+    {
+        $result = $this->apiRepository->saveSearch($filters, $name);
+
+        return ['saved' => ! empty($result['status']), 'message' => $result['status'] ?? false ? null : ($result['message'] ?? null)];
+    }
+
+    public function deleteSavedSearch(int $id): bool
+    {
+        return ! empty($this->apiRepository->deleteSavedSearch($id)['status']);
+    }
+
+    /**
+     * @return string|null the search's name, or null if the link was not recognised
+     */
+    public function stopSavedSearch(string $token): ?string
+    {
+        return data_get($this->apiRepository->stopSavedSearch($token), 'data.name');
+    }
+
+    /**
      * @return array{following: bool, followers: int}
      */
     public function getBillFollowing(string $slug): array
