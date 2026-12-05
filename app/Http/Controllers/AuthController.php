@@ -44,7 +44,7 @@ class AuthController extends Controller
         // Use the extracted method to handle login
         $this->handleUserLogin($userData);
 
-        return redirect($nextPage ?? route('home'))
+        return redirect($this->safeNextUrl($nextPage))
             ->with('success', 'You have successfully logged in.');
     }
 
@@ -76,7 +76,7 @@ class AuthController extends Controller
         // Use the extracted method to handle login
         $this->handleUserLogin($userData);
 
-        return redirect($nextPage ?? route('home'))
+        return redirect($this->safeNextUrl($nextPage))
             ->with('success', 'Your account is ready and you are signed in. You can now follow Bills and make submissions on those open for public comment.');
     }
 
@@ -142,5 +142,26 @@ class AuthController extends Controller
 
         // Store the user role in session or cookie for further authenticated requests
         session(['role' => $user['role']]);
+    }
+
+    /**
+     * Where to go after signing in or registering: the page the visitor came from, but only if it is a
+     * page on this site. Anything else (another site, a scheme, "//host", the auth pages) goes home.
+     */
+    protected function safeNextUrl(?string $next): string
+    {
+        $path = trim((string) $next);
+
+        if ($path === '' || preg_match('#^[a-z][a-z0-9+.-]*:|^[/\\\\]{2}|[\\\\\s]#i', $path)) {
+            return route('home');
+        }
+
+        $path = '/'.ltrim($path, '/');
+
+        if (preg_match('#^/(login|register|logout|forgot-password|reset-password)(/|\?|$)#', $path)) {
+            return route('home');
+        }
+
+        return url($path);
     }
 }
