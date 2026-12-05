@@ -120,15 +120,7 @@ class PagesController extends Controller
      */
     private function billFilters(SearchBillsRequest $request): array
     {
-        return array_filter([
-            'q' => $request->input('q', $request->input('search')),
-            'house' => $request->input('house', $request->input('house_category_id')),
-            'status' => $request->input('status'),
-            'category' => $request->input('category'),
-            'year' => $request->input('year'),
-            'open' => $request->boolean('open') ? 1 : null,
-            'sort' => $request->input('sort'),
-        ], fn ($value) => $value !== null && $value !== '');
+        return $request->filters();
     }
 
     public function sponsorBills(Request $request): View

@@ -198,6 +198,10 @@
                                 <div class="tab-pane fade" id="bill-versions" role="tabpanel"
                                     aria-labelledby="bill-versions-tab">
                                     <h3 class="tab-title">Bill Versions ({{ count($bill_versions) }})</h3>
+                                    {{-- What changed between two published versions --}}
+                                    @if (count($bill_versions) > 1)
+                                        <p class="lt-compare-link"><a href="{{ route('bill-compare', request()->route('slug')) }}"><i class="fa fa-exchange" aria-hidden="true"></i> {{ __('See what changed between versions') }}</a></p>
+                                    @endif
                                     @if ($bill_versions)
                                         <table class="table table-sm table-bordered table-hover product-table">
                                             <thead>

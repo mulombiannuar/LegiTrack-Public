@@ -40,6 +40,39 @@ interface APIRepositoryInterface
 
     public function getPublicBill(string $slug): array;
 
+    /** @param  array<string, mixed>  $filters */
+    public function getStageDates(array $filters): array;
+
+    /** @param  array<string, mixed>  $filters */
+    public function exportStageDatesCsv(array $filters): ?string;
+
+    public function getFilterOptions(): array;
+
+    public function findBillByNumber(int $year, string $code, int $number): array;
+
+    /** @param  array<string, string>  $versions  from and to */
+    public function compareBillVersions(string $slug, array $versions): array;
+
+    /** @param  array<string, mixed>  $filters */
+    public function getStatistics(array $filters): array;
+
+    public function getCommittees(): array;
+
+    public function getCommittee(int $id): array;
+
+    public function getCalendar(): array;
+
+    public function getCalendarFeed(): ?string;
+
+    public function getSavedSearches(): array;
+
+    /** @param  array<string, mixed>  $filters */
+    public function saveSearch(array $filters, ?string $name): array;
+
+    public function deleteSavedSearch(int $id): array;
+
+    public function stopSavedSearch(string $token): array;
+
     public function getBillFollowing(string $slug): array;
 
     public function followBill(string $slug): array;

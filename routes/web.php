@@ -3,6 +3,7 @@
 use App\Http\Controllers\APIController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PagesController;
+use App\Http\Controllers\TrackerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PagesController::class, 'homePage'])->name('home');
@@ -26,6 +27,31 @@ Route::middleware('redirect.if.authenticated')->group(function () {
 });
 
 // Pages routes
+Route::get('language/{locale}', [TrackerController::class, 'setLanguage'])->name('language')->where('locale', '[a-z]{2}');
+
+// The tracker: stage dates, short links, comparing versions, calendar, statistics, committees, Members and alerts.
+Route::controller(TrackerController::class)
+    ->middleware('api.available')
+    ->group(function () {
+        Route::get('bills/tracker', 'stageDates')->name('tracker');
+        Route::get('bills/tracker.csv', 'stageDatesCsv')->name('tracker.export')->middleware('throttle:10,1');
+        Route::get('bills/{year}/{code}-{number}', 'billByNumber')->name('bill-by-number')
+            ->where(['year' => '[0-9]{4}', 'code' => '[A-Za-z]{1,10}', 'number' => '[0-9]{1,5}']);
+        Route::get('bills/{slug}/compare', 'compare')->name('bill-compare')->where('slug', '[A-Za-z0-9-]+');
+        Route::get('calendar', 'calendar')->name('calendar');
+        Route::get('calendar.ics', 'calendarFeed')->name('calendar.feed')->middleware('throttle:30,1');
+        Route::get('statistics', 'statistics')->name('statistics');
+        Route::get('committees', 'committees')->name('committees');
+        Route::get('committees/{id}', 'committee')->name('committee')->whereNumber('id');
+        Route::get('members/{id}', 'member')->name('member')->whereNumber('id');
+        Route::get('alerts/stop/{token}', 'stopAlert')->name('alerts.stop')->middleware('throttle:20,1');
+        Route::middleware('auth')->group(function () {
+            Route::get('alerts', 'alerts')->name('alerts');
+            Route::post('alerts', 'saveAlert')->name('alerts.save')->middleware('throttle:20,1');
+            Route::delete('alerts/{id}', 'deleteAlert')->name('alerts.delete')->whereNumber('id');
+        });
+    });
+
 Route::controller(PagesController::class)
     ->middleware('api.available')
     ->group(function () {

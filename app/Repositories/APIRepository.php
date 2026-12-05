@@ -111,7 +111,78 @@ class APIRepository implements APIRepositoryInterface
 
     public function getPublicBills(array $filters): array
     {
-        return $this->apiCallService->get('api/public/bills?'.http_build_query($filters), 'Failed to fetch published bills');
+        // The visitor's token lets "Bills I follow" work; everything else is public.
+        return $this->apiCallService->get('api/public/bills?'.http_build_query($filters), 'Failed to fetch published bills', session('api_token'));
+    }
+
+    public function getStageDates(array $filters): array
+    {
+        return $this->apiCallService->get('api/public/bills/stage-dates?'.http_build_query($filters), 'Failed to fetch bill stage dates', session('api_token'));
+    }
+
+    public function exportStageDatesCsv(array $filters): ?string
+    {
+        return $this->apiCallService->getRaw('api/public/bills/stage-dates?'.http_build_query(['format' => 'csv'] + $filters), 'Failed to export bill stage dates');
+    }
+
+    public function getFilterOptions(): array
+    {
+        return $this->apiCallService->get('api/public/bills/filter-options', 'Failed to fetch bill filter options');
+    }
+
+    public function findBillByNumber(int $year, string $code, int $number): array
+    {
+        return $this->apiCallService->get("api/public/bills/by-number/{$year}/".rawurlencode($code)."/{$number}", 'Failed to find bill by number');
+    }
+
+    public function compareBillVersions(string $slug, array $versions): array
+    {
+        return $this->apiCallService->get('api/public/bills/'.rawurlencode($slug).'/compare?'.http_build_query($versions), 'Failed to compare bill versions');
+    }
+
+    public function getStatistics(array $filters): array
+    {
+        return $this->apiCallService->get('api/public/statistics?'.http_build_query($filters), 'Failed to fetch bill statistics');
+    }
+
+    public function getCommittees(): array
+    {
+        return $this->apiCallService->get('api/public/committees', 'Failed to fetch committees');
+    }
+
+    public function getCommittee(int $id): array
+    {
+        return $this->apiCallService->get("api/public/committees/{$id}", 'Failed to fetch committee');
+    }
+
+    public function getCalendar(): array
+    {
+        return $this->apiCallService->get('api/public/calendar', 'Failed to fetch the calendar');
+    }
+
+    public function getCalendarFeed(): ?string
+    {
+        return $this->apiCallService->getRaw('api/public/calendar.ics', 'Failed to fetch the calendar feed');
+    }
+
+    public function getSavedSearches(): array
+    {
+        return $this->apiCallService->get('api/public/saved-searches', 'Failed to fetch saved searches', session('api_token'));
+    }
+
+    public function saveSearch(array $filters, ?string $name): array
+    {
+        return $this->apiCallService->post('api/public/saved-searches', 'Failed to save search', ['filters' => $filters, 'name' => $name], session('api_token'));
+    }
+
+    public function deleteSavedSearch(int $id): array
+    {
+        return $this->apiCallService->delete("api/public/saved-searches/{$id}", 'Failed to delete saved search', session('api_token'));
+    }
+
+    public function stopSavedSearch(string $token): array
+    {
+        return $this->apiCallService->get('api/public/saved-searches/stop/'.rawurlencode($token), 'Failed to stop saved search');
     }
 
     public function getPublicBill(string $slug): array
