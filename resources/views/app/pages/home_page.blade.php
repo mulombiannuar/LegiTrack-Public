@@ -61,55 +61,6 @@
                 }
             });
 
-
-            $('#house_category_id').change(function() {
-                const house_category_id = $(this).val();
-                const $parliamentaryTerms = $('#parliamentary_term_block');
-
-                if (house_category_id !== '') {
-                    $.ajax({
-                        url: "{{ route('get-parliamentary-house-terms') }}",
-                        type: 'POST',
-                        data: {
-                            house_category_id
-                        },
-                        headers: {
-                            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                        },
-                        success: function(response) {
-                            $parliamentaryTerms.empty().html(response.html);
-                        },
-                        error: function(xhr) {
-                            console.error('Error:', xhr);
-                        }
-                    });
-                }
-            });
-
-            $(document).on('change', '#parliamentary_term_id', function() {
-                const parliamentary_term_id = $(this).val();
-                const $parliamentarySessions = $('#parliamentary_session_block');
-
-                if (parliamentary_term_id !== '') {
-                    $.ajax({
-                        url: "{{ route('get-parliamentary-term-sessions') }}",
-                        type: 'POST',
-                        data: {
-                            parliamentary_term_id
-                        },
-                        headers: {
-                            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                        },
-                        success: function(response) {
-                            $parliamentarySessions.empty().html(response.html);
-                        },
-                        error: function(xhr) {
-                            console.error('Error:', xhr);
-                        }
-                    });
-                }
-            });
-
         });
 
         function fetchBills(page = 1) {

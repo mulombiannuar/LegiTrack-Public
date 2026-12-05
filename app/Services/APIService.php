@@ -87,9 +87,9 @@ class APIService
     }
 
     /**
-     * Sponsors and committees with published Bills, for the "more filters" panel. Kept for ten minutes.
+     * Years, sponsors and committees with published Bills, for the search forms. Kept for ten minutes.
      *
-     * @return array{sponsors: array, committees: array}
+     * @return array{years: array, sponsors: array, committees: array}
      */
     public function getFilterOptions(): array
     {
@@ -99,7 +99,7 @@ class APIService
         }
 
         $result = $this->apiRepository->getFilterOptions();
-        $options = ['sponsors' => data_get($result, 'data.sponsors', []), 'committees' => data_get($result, 'data.committees', [])];
+        $options = ['years' => data_get($result, 'data.years', []), 'sponsors' => data_get($result, 'data.sponsors', []), 'committees' => data_get($result, 'data.committees', [])];
         if (! empty($result['status'])) {
             Cache::put('legitrack.filter-options', $options, now()->addMinutes(10));
         }
