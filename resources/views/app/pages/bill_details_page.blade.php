@@ -295,7 +295,7 @@
                                                 @endforeach
                                             @endif
                                             <div class="review-submission" id="make-a-submission">
-                                                @if (($participation['status'] ?? null) === 'open')
+                                                @if (($participation['status'] ?? null) === 'open' && ($site['site']['comments_enabled'] ?? true))
                                                     <h3 class="tab-title">
                                                         {{ count($bill_feedbacks) > 0 ? 'Make another submission' : 'Make a submission' }}
                                                     </h3>

@@ -17,3 +17,14 @@ body {
     padding-left: 150px;
     padding-right: 150px;
 }
+
+/* Notice banner from LegiTrack's System Settings */
+.lt-site-notice { background: var(--lt-sky-100, #e3eff9); color: var(--lt-navy, #26447b); border-bottom: 1px solid rgba(38, 68, 123, .12); padding: 10px 0; font-size: 14px; font-weight: 600; }
+.lt-site-notice i { margin-right: 6px; }
+
+/* Contact details on the contact page */
+.lt-contact-details { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.lt-contact-details li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+.lt-contact-details li:last-child { border-bottom: 0; }
+.lt-contact-details i { width: 20px; text-align: center; color: var(--lt-sky, #5c9fd2); margin-top: 4px; }
+.lt-contact-details strong { display: block; color: var(--lt-ink, #1a2333); font-size: 13px; }

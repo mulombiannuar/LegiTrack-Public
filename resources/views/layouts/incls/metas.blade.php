@@ -4,7 +4,7 @@
  <meta name="generator" content="Mulan Technologies" />
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="description"
-     content="LegiTrack follows every Bill before the {{ $legislature['name'] ?? 'Parliament of Kenya' }}. It will facilitate efficient monitoring, updating, and reporting on the status of bills from sponsorship to final resolution" />
+     content="{{ $site['site']['description'] ?? null ?: 'LegiTrack follows every Bill before the ' . ($legislature['name'] ?? 'Parliament of Kenya') . '. It will facilitate efficient monitoring, updating, and reporting on the status of bills from sponsorship to final resolution' }}" />
  <meta name="keywords"
      content="Bill tracking Kenya, legislative tracking system, {{ $legislature['name'] ?? 'Parliament of Kenya' }} bill management, Kenya bill tracker, bill monitoring software, legislative process management, sponsored bills tracking, bill status update, bill resolution tracking, legislative management Kenya" />
  <meta property="og:locale" content="en_US" />
@@ -12,4 +12,4 @@
  <meta property="og:title" content="{{ ucwords($title) }} - Streamlining Bill Progress from Proposal to Passage" />
  <meta property="og:url" content="https://mulan.co.ke/legitrack" />
  <meta property="og:site_name" content="LegiTrack | Mulan Technologies" />
- <title>{{ $title }} | Streamlining Bill Progress from Proposal to Passage</title>
+ <title>{{ $title }} | {{ $site['site']['title'] ?? null ?: 'Streamlining Bill Progress from Proposal to Passage' }}</title>

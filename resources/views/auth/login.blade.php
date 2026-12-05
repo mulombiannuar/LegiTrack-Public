@@ -12,7 +12,9 @@
             <button type="submit" id="login-button" class="disable-button btn btn-success font-weight-bold mt-3">Log
                 in now</button>
             <a class="mt-3 d-block text-success" href="{{ route('password.request') }}">Forgot Password?</a>
-            <a class="mt-3 d-inline-block text-success" href="{{ route('register') }}">Register Now</a>
+            @if ($site['site']['registration_enabled'] ?? true)
+                <a class="mt-3 d-inline-block text-success" href="{{ route('register') }}">Register Now</a>
+            @endif
         </fieldset>
     </form>
 @endsection

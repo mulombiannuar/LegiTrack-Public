@@ -4,7 +4,7 @@
      <div class="container">
          <div class="row">
              <div class="col-lg-6 text-center text-lg-left mb-3 mb-lg-0">
-                 <img src="{{ asset('images/logos/legitrack-logo-white.png') }}" alt="LegiTrack" class="footer-logo">
+                 <img src="{{ ($site['logos']['custom'] ?? false) ? $site['logos']['logo_white'] : asset('images/logos/legitrack-logo-white.png') }}" alt="{{ $legislature['name'] ?? 'LegiTrack' }}" class="footer-logo">
                  <!-- Copyright -->
                  <div class="copyright">
                      <p>Copyright &copy;
@@ -18,12 +18,7 @@
              </div>
              <div class="col-lg-6">
                  <!-- Social Icons -->
-                 <ul class="social-media-icons text-center text-lg-right">
-                     <li><a class="fa fa-facebook" href="https://www.facebook.com/mulantech"></a></li>
-                     <li><a class="fa fa-twitter" href="https://www.twitter.com/mulantech"></a></li>
-                     <li><a class="fa fa-pinterest-p" href="https://www.pinterest.com/mulantech"></a></li>
-                     <li><a class="fa fa-github-alt" href="https://www.github.com/mulombiannuar"></a></li>
-                 </ul>
+                 @include('partials.site_social', ['class' => 'social-media-icons text-center text-lg-right'])
              </div>
          </div>
      </div>
