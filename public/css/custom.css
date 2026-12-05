@@ -140,3 +140,19 @@ body {
 .lt-alert-row small { display: block; color: var(--lt-muted, #6b7689); margin-left: 20px; }
 .lt-alert-row form { margin: 0; }
 .lt-lang .nav-link { font-weight: 600; }
+
+/* Home and search pages: grid view of the Bills (the Views switcher) */
+#bill-listing-block.lt-bills-grid #bills-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+#bill-listing-block.lt-bills-grid #bills-container > :not(.ad-listing-list) { grid-column: 1 / -1; }
+#bill-listing-block.lt-bills-grid .ad-listing-list { margin-top: 0 !important; height: 100%; }
+#bill-listing-block.lt-bills-grid .ad-listing-list .row > [class*="col-lg-"] { flex: 0 0 100%; max-width: 100%; }
+#bill-listing-block.lt-bills-grid .ad-listing-list > .row { padding: 18px !important; }
+#bill-listing-block.lt-bills-grid .ad-listing-content p { padding-right: 0 !important; }
+#bill-listing-block.lt-bills-grid .product-meta .list-inline-item { display: block; margin: 0 0 4px; }
+#bill-listing-block.lt-bills-grid .product-ratings { float: none !important; padding-bottom: 0 !important; }
+.category-search-filter .view-switcher a[aria-pressed="true"] { color: var(--lt-sky-600, #3f86bf); }
+#bill-listing-block.lt-bills-grid .ad-listing-list { background: #fff; border: 1px solid var(--lt-line, #e2e8f0); border-radius: 12px; transition: box-shadow .15s, border-color .15s; }
+#bill-listing-block.lt-bills-grid .ad-listing-list:hover { border-color: #c9d9ee; box-shadow: 0 6px 18px rgba(38, 68, 123, .08); }
+#bill-listing-block.lt-bills-grid .ad-listing-title { font-size: 16px; line-height: 1.35; display: block; }
+#bill-listing-block.lt-bills-grid .product-meta { font-size: 13px; margin-bottom: 8px !important; }
+#bill-listing-block.lt-bills-grid .ad-listing-content p { font-size: 14px; }
