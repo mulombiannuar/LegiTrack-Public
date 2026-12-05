@@ -54,6 +54,7 @@ class TrackerPagesTest extends TestCase
         Http::fake($extra + [
             'legitrack.test/up' => Http::response('', 200),
             'legitrack.test/api/public/bills/filter-options' => Http::response(['data' => [
+                'years' => [['year' => 2026, 'total' => 29], ['year' => 2025, 'total' => 12]],
                 'sponsors' => [['id' => 12, 'name' => 'Hon. Aisha Hassan', 'total' => 2]], 'committees' => [['id' => 5, 'name' => 'Committee on Transport', 'total' => 1]],
             ]]),
             'legitrack.test/api/public/bills/stage-dates*' => Http::response(['data' => [
@@ -148,6 +149,27 @@ class TrackerPagesTest extends TestCase
 
         $this->get('/alerts/stop/good')->assertOk()->assertSee('We have stopped the alerts for “Money Bills”.', false);
         $this->get('/alerts/stop/used')->assertOk()->assertSee('This link has already been used');
+    }
+
+    public function test_the_home_page_search_uses_the_bills_page_filters(): void
+    {
+        $this->fakeApi(['legitrack.test/api/get-house-categories*' => Http::response(['data' => ['data' => [['id' => 1, 'name' => 'National Assembly of Kenya'], ['id' => 2, 'name' => 'Senate of Kenya']]]])]);
+
+        $home = $this->get('/')->assertOk()
+            ->assertSee('action="'.route('search').'"', false)
+            ->assertSee('<option value="2025">2025 (12)</option>', false)
+            ->assertSee('<option value="12">Hon. Aisha Hassan (2)</option>', false)
+            ->assertSee('<option value="2">Senate of Kenya</option>', false);
+        foreach (['name="q"', 'name="house"', 'name="year"', 'name="category"', 'name="sponsor"'] as $field) {
+            $home->assertSee($field, false);
+        }
+        // The old fields the Bills page never used are gone.
+        foreach (['parliamentary_term_id', 'bill_stage_id', 'sponsorship_type_id', 'name="_token"'] as $old) {
+            $home->assertDontSee($old, false);
+        }
+
+        $this->get('/bills?q=roads&house=1&year=2025&category=money&sponsor=12')->assertOk();
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/api/public/bills?') && str_contains($r->url(), 'year=2025') && str_contains($r->url(), 'sponsor=12') && str_contains($r->url(), 'category=money'));
     }
 
     public function test_short_links_go_to_the_bill(): void

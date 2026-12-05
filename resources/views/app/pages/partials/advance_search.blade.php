@@ -1,94 +1,68 @@
- <div class="advance-search">
-     <div class="container">
-         <div class="row justify-content-center">
-             <div class="col-lg-12 col-md-12 align-content-center">
-                 <form method="get" action="{{ route('search') }}">
-                     @csrf
-                     <div class="form-row">
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6">
-                             <input type="text" name="search" class="form-control my-2 my-lg-1" id="search"
-                                 placeholder="Enter Bill Title or Subject" autocomplete="on">
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6">
-                             <select name="house_category_id" id="house_category_id"
-                                 class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">Select Originating House</option>
-                                 @foreach ($house_categories as $house_category)
-                                     <option value="{{ $house_category['id'] }}">
-                                         {{ $house_category['name'] }}</option>
-                                 @endforeach
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6" id="parliamentary_term_block">
-                             <select id="parliamentary_term_id" name="parliamentary_term_id"
-                                 class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">Select House First</option>
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6" id="parliamentary_session_block">
-                             <select name="parliamentary_session_id" id="parliamentary_session_id"
-                                 class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">Select Parliamentary Session
-                                 </option>
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6">
-                             <select name="bill_type_id" id="bill_type_id" class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">Select Bill Type </option>
-                                 @foreach ($bill_types as $bill_type)
-                                     @if ($bill_type['count'] > 0)
-                                         <option value="{{ $bill_type['id'] }}">
-                                             {{ ucwords($bill_type['name']) }}
-                                             ({{ $bill_type['count'] }})
-                                         </option>
-                                     @endif
-                                 @endforeach
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6">
-                             <select name="bill_stage_id" id="bill_stage_id" class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">
-                                     Select Bill Stage </option>
-                                 @foreach ($bill_stages as $bill_stage)
-                                     <option value="{{ $bill_stage['id'] }}">
-                                         {{ ucwords($bill_stage['name']) }}</option>
-                                 @endforeach
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6">
-                             <select name="sponsorship_type_id" id="sponsorship_type_id"
-                                 class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">
-                                     Select Sponsorship Type </option>
-                                 @foreach ($sponsorship_types as $sponsorship_type)
-                                     @if ($sponsorship_type['count'] > 0)
-                                         <option value="{{ $sponsorship_type['id'] }}">
-                                             {{ ucwords($sponsorship_type['name']) }}
-                                             ({{ $sponsorship_type['count'] }})
-                                         </option>
-                                     @endif
-                                 @endforeach
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6">
-                             <select name="sponsor_id" id="sponsor_id" class="w-100 form-control mt-lg-1 mt-md-2">
-                                 <option class="mb-1" value="">
-                                     Select Sponsoring Member </option>
-                                 @foreach ($bill_sponsors as $bill_sponsor)
-                                     <option value="{{ $bill_sponsor['id'] }}">
-                                         {{ ucwords($bill_sponsor['profile']['full_name']) }}
-                                         ({{ $bill_sponsor['bills_count'] }})
-                                     </option>
-                                 @endforeach
-                             </select>
-                         </div>
-                         <div class="form-group col-xl-4 col-lg-3 col-md-6 align-self-center">
-                             <button type="submit" class="btn btn-success active w-100">Search Bills
-                                 Now</button>
-                         </div>
-                     </div>
-                 </form>
-             </div>
-         </div>
-     </div>
- </div>
+{{-- Home page search: goes to the Bills page with the same filters it uses. --}}
+@php
+    $searchOptions = app(\App\Services\APIService::class)->getFilterOptions();
+    $kindLabels = ['ordinary' => __('Ordinary Bills'), 'money' => __('Money Bills'), 'county' => __('Bills concerning counties'), 'constitutional' => __('Constitutional amendments')];
+    if (! empty($legislature['categories'])) {
+        $kindLabels = array_intersect_key($kindLabels, $legislature['categories']);
+    }
+@endphp
+<div class="advance-search">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-12 col-md-12 align-content-center">
+                <form method="get" action="{{ route('search') }}" role="search">
+                    <div class="form-row">
+                        <div class="form-group col-xl-4 col-lg-6 col-md-12">
+                            <label for="home-q" class="sr-only">{{ __('Search Bills') }}</label>
+                            <input type="search" name="q" class="form-control my-2 my-lg-1" id="home-q"
+                                placeholder="{{ __('Title or Bill number') }}" autocomplete="off">
+                        </div>
+                        @if (count($house_categories) > 1)
+                            <div class="form-group col-xl-2 col-lg-3 col-md-6">
+                                <label for="home-house" class="sr-only">{{ __('House') }}</label>
+                                <select name="house" id="home-house" class="w-100 form-control mt-lg-1 mt-md-2">
+                                    <option value="">{{ __($legislature['all_houses_label'] ?? 'All Houses') }}</option>
+                                    @foreach ($house_categories as $house_category)
+                                        <option value="{{ data_get($house_category, 'id') }}">{{ data_get($house_category, 'attributes.name', data_get($house_category, 'name')) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+                        <div class="form-group col-xl-2 col-lg-3 col-md-6">
+                            <label for="home-year" class="sr-only">{{ __('Year') }}</label>
+                            <select name="year" id="home-year" class="w-100 form-control mt-lg-1 mt-md-2">
+                                <option value="">{{ __('All years') }}</option>
+                                @foreach ($searchOptions['years'] as $option)
+                                    <option value="{{ $option['year'] }}">{{ $option['year'] }} ({{ $option['total'] }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group col-xl-2 col-lg-3 col-md-6">
+                            <label for="home-category" class="sr-only">{{ __('Kind of Bill') }}</label>
+                            <select name="category" id="home-category" class="w-100 form-control mt-lg-1 mt-md-2">
+                                <option value="">{{ __('All kinds of Bills') }}</option>
+                                @foreach ($kindLabels as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @if (count($searchOptions['sponsors']))
+                            <div class="form-group col-xl-2 col-lg-3 col-md-6">
+                                <label for="home-sponsor" class="sr-only">{{ __('Sponsor') }}</label>
+                                <select name="sponsor" id="home-sponsor" class="w-100 form-control mt-lg-1 mt-md-2">
+                                    <option value="">{{ __('Any sponsor') }}</option>
+                                    @foreach ($searchOptions['sponsors'] as $option)
+                                        <option value="{{ $option['id'] }}">{{ $option['name'] }} ({{ $option['total'] }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+                        <div class="form-group col-xl-4 col-lg-6 col-md-12 align-self-center">
+                            <button type="submit" class="btn btn-success active w-100">{{ __('Search Bills') }}</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
