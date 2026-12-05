@@ -142,7 +142,8 @@ body {
 .lt-lang .nav-link { font-weight: 600; }
 
 /* Home and search pages: grid view of the Bills (the Views switcher) */
-#bill-listing-block.lt-bills-grid #bills-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+#bill-listing-block.lt-bills-grid #bills-container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 767px) { #bill-listing-block.lt-bills-grid #bills-container { grid-template-columns: 1fr; } }
 #bill-listing-block.lt-bills-grid #bills-container > :not(.ad-listing-list) { grid-column: 1 / -1; }
 #bill-listing-block.lt-bills-grid .ad-listing-list { margin-top: 0 !important; height: 100%; }
 #bill-listing-block.lt-bills-grid .ad-listing-list .row > [class*="col-lg-"] { flex: 0 0 100%; max-width: 100%; }
