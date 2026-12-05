@@ -8,6 +8,7 @@ use App\Http\Requests\SearchBillsRequest;
 use App\Services\APIService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PagesController extends Controller
 {
@@ -181,7 +182,7 @@ class PagesController extends Controller
         $billCompletedStages = $this->apiService->getBillCompletedStages($billId);
         $billSponsor = data_get($this->apiService->getUserById((int) $bill['sponsor_id']), 'data.data', []);
 
-        $billVersionsData = $this->apiService->getBillVersions($billId);
+        $billVersionsData = $this->apiService->getBillVersions($slug);
         $billVersions = $billVersionsData['status'] ? $billVersionsData['data']['data'] : [];
 
         $billFeedbacks = $this->apiService->getBillFeedbacks($billId, userId());
@@ -207,13 +208,14 @@ class PagesController extends Controller
         return view('app.pages.bill_details_page', $pageData);
     }
 
-    public function getBillVersion(int $billVersionId): View
+    public function getBillVersion(string $slug, string $number): Response
     {
-        $billVersionData = $this->apiService->getBillVersion($billVersionId);
-        $billVersion = $billVersionData['status'] ? $billVersionData['data']['data'] : [];
-        $title = $billVersionData['status']
+        // LegiTrack only returns published versions of Bills published in the Gazette.
+        $billVersionData = $this->apiService->getBillVersion($slug, $number);
+        $billVersion = $billVersionData['status'] ? ($billVersionData['data']['data'] ?? []) : [];
+        $title = $billVersion
             ? $billVersion['bill_title'].' Bill Version '.$billVersion['version_number']
-            : 'Bill Version Details Not Found';
+            : 'Bill Version Not Found';
 
         $pageData = [
             'page_name' => 'pages',
@@ -221,7 +223,7 @@ class PagesController extends Controller
             'bill_version' => $billVersion,
         ];
 
-        return view('app.pages.bill_version_page', $pageData);
+        return response()->view('app.pages.bill_version_page', $pageData, $billVersion ? 200 : 404);
     }
 
     public function mediaPage(): View

@@ -139,12 +139,12 @@ class BillsPagesTest extends TestCase
 
         $glance = view('partials.bill_at_a_glance', ['public' => $this->bill() + [
             'deadlines' => [['label' => 'President to assent or refer the Bill back', 'legal_basis' => 'Constitution Art. 115(1)', 'kind' => 'due', 'due_on' => '2026-06-20', 'status' => 'open']],
-            'versions' => [['number' => 1, 'date' => '2026-05-02', 'pdf_url' => 'https://legitrack.test/get-bill-version-pdf/3']],
+            'versions' => [['number' => 1, 'date' => '2026-05-02', 'pdf_url' => 'https://legitrack.test/bills/the-health-services-bill/versions/1.0/pdf']],
         ]])->render();
         $this->assertStringContainsString('What this Bill does', $glance);
         $this->assertStringContainsString('Supplement No. 41, 2 May 2026', $glance);
         $this->assertStringContainsString('President to assent or refer the Bill back: by 20 Jun 2026', $glance);
-        $this->assertStringContainsString('https://legitrack.test/get-bill-version-pdf/3', $glance);
+        $this->assertStringContainsString('https://legitrack.test/bills/the-health-services-bill/versions/1.0/pdf', $glance);
     }
 
     public function test_signed_in_visitors_follow_and_unfollow_a_bill(): void
@@ -178,5 +178,32 @@ class BillsPagesTest extends TestCase
         ]);
         $this->get(route('unfollow', 'good-token'))->assertOk()->assertSee('You have stopped following')->assertSee('The Health Services Bill');
         $this->get(route('unfollow', 'used-token'))->assertOk()->assertSee('This link has already been used');
+    }
+
+    public function test_bill_versions_are_addressed_by_bill_slug_and_version_number(): void
+    {
+        Http::fake([
+            'legitrack.test/up' => Http::response('', 200),
+            'legitrack.test/api/get-bills/the-health-services-bill/versions/2.0' => Http::response(['status' => true, 'data' => ['data' => [
+                'bill_slug' => 'the-health-services-bill', 'bill_title' => 'the health services bill', 'bill_subject' => 'Health', 'remarks' => 'As amended in committee',
+                'version_number' => '2.0', 'created_at' => '2026-05-20', 'date_published' => '2026-05-20', 'reference_number' => 'NA/5/2026',
+                'bill_stage_name' => 'Committee of the Whole House', 'bill_published_number' => 'National Assembly Bills No. 5 of 2026',
+                'bill_stage_outcome_name' => 'Amendments Adopted', 'bill_stage_outcome_id' => 1, 'version_url' => null,
+            ]]]),
+            'legitrack.test/api/get-bills/*' => Http::response(['status' => false, 'message' => 'Bill version not found'], 404),
+        ]);
+
+        $this->assertSame(url('the-health-services-bill/versions/2.0'), route('bill-version', ['the-health-services-bill', '2.0']));
+
+        // Arriving from a search engine, the page links back to its Bill.
+        $this->withHeader('referer', 'https://www.google.com/')->get('/the-health-services-bill/versions/2.0')->assertOk()
+            ->assertSee('Version 2.0')
+            ->assertSee(route('get-bill-details', 'the-health-services-bill'), false);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/get-bills/the-health-services-bill/versions/2.0'));
+
+        $this->get('/the-health-services-bill/versions/9.0')->assertNotFound()->assertSee('This version is not available');
+
+        // The old id-based address no longer exists.
+        $this->get('/189/bill-version')->assertNotFound();
     }
 }

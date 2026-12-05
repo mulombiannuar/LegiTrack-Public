@@ -57,9 +57,9 @@ interface APIRepositoryInterface
 
     public function getUserById(int $userId): array;
 
-    public function getBillVersions(int $billId): array;
+    public function getBillVersions(string $billSlug): array;
 
-    public function getBillVersion(int $billVersionId): array;
+    public function getBillVersion(string $billSlug, string $versionNumber): array;
 
     public function getCounties(): array;
 

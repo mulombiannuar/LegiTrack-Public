@@ -149,14 +149,14 @@ class APIRepository implements APIRepositoryInterface
         return $this->apiCallService->post('api/get-completed-bill-stages', 'Failed to fetch bill completed stages', ['bill_id' => $bill_id]);
     }
 
-    public function getBillVersions(int $billId): array
+    public function getBillVersions(string $billSlug): array
     {
-        return $this->apiCallService->get("api/get-bill-versions/{$billId}", 'Failed to fetch bill versions');
+        return $this->apiCallService->get('api/get-bills/'.rawurlencode($billSlug).'/versions', 'Failed to fetch bill versions');
     }
 
-    public function getBillVersion(int $billVersionId): array
+    public function getBillVersion(string $billSlug, string $versionNumber): array
     {
-        return $this->apiCallService->get("api/get-version-by-id/{$billVersionId}", 'Failed to fetch bill version details');
+        return $this->apiCallService->get('api/get-bills/'.rawurlencode($billSlug).'/versions/'.rawurlencode($versionNumber), 'Failed to fetch bill version details');
     }
 
     public function getUserById(int $userId): array
