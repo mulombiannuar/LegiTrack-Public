@@ -2,8 +2,12 @@
 
 @section('content')
     @php
-        $statusLabels = ['before_parliament' => 'Before Parliament', 'passed' => 'Passed by Parliament', 'became_law' => 'Became law', 'did_not_proceed' => 'Did not proceed'];
+        $statusLabels = $legislature['statuses'];
         $categoryLabels = ['ordinary' => 'Ordinary Bills', 'money' => 'Money Bills', 'county' => 'Bills concerning counties', 'constitutional' => 'Constitutional amendments'];
+        // Only the kinds of Bill this legislature has (a county assembly has no constitutional amendments).
+        if (! empty($legislature['categories'])) {
+            $categoryLabels = array_intersect_key($categoryLabels, $legislature['categories']);
+        }
         $counts = $meta['status_counts'] ?? [];
         $total = array_sum($counts);
         $active = $filters['status'] ?? (! empty($filters['open']) ? 'open' : 'all');
@@ -19,8 +23,8 @@
 
     <section class="bills-hero">
         <div class="container">
-            <h1>Bills in the Parliament of Kenya</h1>
-            <p>Follow every Bill published in the Kenya Gazette: where it is, what it does, and when you can have your say.</p>
+            <h1>Bills in the {{ $legislature['name'] }}</h1>
+            <p>Follow every Bill published in the {{ $legislature['gazette'] }}: where it is, what it does, and when you can have your say.</p>
             <form method="GET" action="{{ route('search') }}" class="bills-search" role="search">
                 @foreach (array_diff_key($filters, ['q' => 1]) as $name => $value)
                     <input type="hidden" name="{{ $name }}" value="{{ $value }}">
@@ -46,13 +50,15 @@
                 @foreach (array_intersect_key($filters, ['q' => 1, 'status' => 1, 'open' => 1]) as $name => $value)
                     <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                 @endforeach
-                <label class="sr-only" for="house">House</label>
-                <select name="house" id="house" onchange="this.form.submit()">
-                    <option value="">Both Houses</option>
-                    @foreach ($house_categories as $houseId => $houseName)
-                        <option value="{{ $houseId }}" @selected((int) ($filters['house'] ?? 0) === $houseId)>{{ $houseName }}</option>
-                    @endforeach
-                </select>
+                @if (count($house_categories) > 1)
+                    <label class="sr-only" for="house">House</label>
+                    <select name="house" id="house" onchange="this.form.submit()">
+                        <option value="">{{ $legislature['all_houses_label'] }}</option>
+                        @foreach ($house_categories as $houseId => $houseName)
+                            <option value="{{ $houseId }}" @selected((int) ($filters['house'] ?? 0) === $houseId)>{{ $houseName }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 <label class="sr-only" for="category">Kind of Bill</label>
                 <select name="category" id="category" onchange="this.form.submit()">
                     <option value="">All kinds of Bills</option>
@@ -104,7 +110,7 @@
                         <a href="{{ route('search') }}" class="btn btn-main">Show all Bills</a>
                     @else
                         <h2>No Bills have been published yet</h2>
-                        <p>Bills appear here as soon as they are published in the Kenya Gazette.</p>
+                        <p>Bills appear here as soon as they are published in the {{ $legislature['gazette'] }}.</p>
                     @endif
                 </div>
             @endforelse

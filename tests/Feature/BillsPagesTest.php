@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -55,6 +56,29 @@ class BillsPagesTest extends TestCase
             ->assertSee('Money Bill (Art. 114)')
             ->assertSee(route('get-bill-details', 'the-finance-bill'))
             ->assertSee(route('bills.export'));
+    }
+
+    public function test_a_county_assembly_installation_words_the_pages_for_the_county(): void
+    {
+        Http::fake([
+            'legitrack.test/up' => Http::response('', 200),
+            'legitrack.test/api/get-legislature*' => Http::response(['data' => ['data' => [
+                'name' => 'Nairobi City County Assembly', 'kind' => 'county_assembly', 'body' => 'the County Assembly', 'all_houses_label' => 'Nairobi City County Assembly',
+                'gazette' => 'Nairobi City County Gazette', 'categories' => ['ordinary' => 'Ordinary Bill', 'money' => 'Money Bill'],
+                'statuses' => ['before_parliament' => 'Before the County Assembly', 'passed' => 'Passed by the County Assembly', 'became_law' => 'Became law', 'did_not_proceed' => 'Did not proceed'],
+                'houses' => [['id' => 5, 'name' => 'Nairobi City County Assembly', 'type' => 'county_assembly']],
+            ]]]),
+            'legitrack.test/api/get-house-categories*' => Http::response(['data' => ['data' => [['id' => 5, 'name' => 'Nairobi City County Assembly']]]]),
+            'legitrack.test/api/public/bills*' => Http::response(['data' => ['bills' => [$this->bill(['house' => 'Nairobi City County Assembly', 'status_label' => 'Before the County Assembly'])], 'meta' => ['total' => 1, 'page' => 1, 'last_page' => 1, 'per_page' => 12, 'status_counts' => ['before_parliament' => 1], 'open_for_comment' => 0]]]),
+        ]);
+
+        $this->get('/bills')->assertOk()
+            ->assertSee('Bills in the Nairobi City County Assembly')
+            ->assertSee('published in the Nairobi City County Gazette')
+            ->assertSee('Before the County Assembly')->assertSee('Passed by the County Assembly')
+            ->assertDontSee('Passed by Parliament')
+            ->assertDontSee('Constitutional amendments')
+            ->assertDontSee('name="house"', false); // a single House: no House filter
     }
 
     public function test_filters_are_passed_to_legitrack_and_old_links_still_work(): void
@@ -129,7 +153,7 @@ class BillsPagesTest extends TestCase
             'legitrack.test/up' => Http::response('', 200),
             'legitrack.test/api/public/bills/the-health-services-bill/follow' => Http::response(['data' => ['following' => true, 'followers' => 1]]),
         ]);
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         $this->post(route('bill.follow', 'the-health-services-bill'))->assertRedirect(route('login'));
 
