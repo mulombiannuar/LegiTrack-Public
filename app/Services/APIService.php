@@ -394,6 +394,17 @@ class APIService
         return $this->apiRepository->saveContact($params);
     }
 
+    /**
+     * Every published download. The list is short (Standing Orders, guides), so the
+     * portal takes it in one call and searches, sorts and pages it itself.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getDownloads(): array
+    {
+        return $this->unwrap($this->apiRepository->getDownloads(['paginate' => 200, 'page' => 1]), 'data.data');
+    }
+
     public function getDownload(string $slug): array
     {
         return $this->apiRepository->getDownload($slug);

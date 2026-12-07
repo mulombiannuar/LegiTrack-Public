@@ -9,6 +9,10 @@ use App\Services\APIService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 
 class PagesController extends Controller
 {
@@ -271,29 +275,110 @@ class PagesController extends Controller
         return view('app.pages.single_media_page', $pageData);
     }
 
-    public function downloadsPage(): View
+    public function downloadsPage(Request $request): View
     {
-        $pageData = [
+        $search = trim((string) $request->query('q', ''));
+        $sort = in_array($request->query('sort'), ['newest', 'oldest', 'name'], true) ? $request->query('sort') : 'newest';
+        $all = collect($this->apiService->getDownloads());
+
+        $matches = $all
+            ->filter(fn (array $download) => $search === ''
+                || Str::contains(($download['name'] ?? '').' '.strip_tags($download['description'] ?? ''), $search, true))
+            ->sortBy(fn (array $download) => $sort === 'name'
+                ? Str::lower($download['name'] ?? '')
+                : (strtotime($download['updated_at'] ?? '') ?: 0), SORT_REGULAR, $sort === 'newest')
+            ->values();
+
+        $perPage = 9;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $downloads = new LengthAwarePaginator($matches->forPage($page, $perPage)->values(), $matches->count(), $perPage, $page, [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]);
+
+        return view('app.pages.downloads_page', [
             'page_name' => 'downloads',
             'title' => 'Downloads',
-        ];
-
-        return view('app.pages.downloads_page', $pageData);
+            'downloads' => $downloads,
+            'total' => $all->count(),
+            'search' => $search,
+            'sort' => $sort,
+        ]);
     }
 
-    public function getDownloadBySlug(string $slug): View
+    public function getDownloadBySlug(string $slug): Response
     {
         $downloadData = $this->apiService->getDownload($slug);
-        $download = $downloadData['status'] ? $downloadData['data']['data'] : [];
-        $title = $downloadData['status'] ? $download['name'] : 'Download Details Not Found';
+        $download = $downloadData['status'] ? ($downloadData['data']['data'] ?? []) : [];
 
         $pageData = [
-            'title' => $title,
-            'page_name' => 'pages',
+            'title' => $download['name'] ?? 'Download Not Found',
+            'page_name' => 'downloads',
             'download' => $download,
+            'file' => $download ? $this->downloadFile($download) : null,
+            'others' => $download ? $this->otherDownloads($slug) : collect(),
         ];
 
-        return view('app.pages.download_details_page', $pageData);
+        return response()->view('app.pages.download_details_page', $pageData, $download ? 200 : 404);
+    }
+
+    /**
+     * The document LegiTrack sends inline as a data URI: its type, size and base64 body.
+     * Null when the file is missing on LegiTrack's side, so the page can say so instead
+     * of showing a viewer that never loads.
+     *
+     * @return array{mime: string, format: string, extension: string, base64: string, size: string, file_name: string}|null
+     */
+    private function downloadFile(array $download): ?array
+    {
+        if (! preg_match('/^data:([\w.+\/-]+);base64,(.+)$/s', (string) ($download['media_file'] ?? ''), $parts)) {
+            return null;
+        }
+
+        [, $mime, $base64] = $parts;
+        $bytes = (int) (strlen($base64) * 3 / 4) - substr_count(substr($base64, -2), '=');
+
+        // LegiTrack labels most files application/octet-stream, so trust the file's own
+        // opening bytes (its "magic number") first and the declared type second.
+        $extension = match (true) {
+            str_starts_with($base64, 'JVBERi0') => 'pdf',            // %PDF-
+            str_starts_with($base64, '/9j/') => 'jpg',
+            str_starts_with($base64, 'iVBORw0KGgo') => 'png',
+            str_starts_with($base64, 'R0lGOD') => 'gif',
+            default => match ($mime) {
+                'application/pdf' => 'pdf',
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/gif' => 'gif',
+                default => 'file',
+            },
+        };
+        $mime = match ($extension) {
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            default => $mime,
+        };
+
+        return [
+            'mime' => $mime,
+            'format' => $extension === 'file' ? 'Document' : Str::upper($extension),
+            'extension' => $extension,
+            'base64' => $base64,
+            'size' => Number::fileSize($bytes, precision: 1),
+            'file_name' => Str::slug($download['name'] ?? 'document').'.'.($extension === 'file' ? 'bin' : $extension),
+        ];
+    }
+
+    /** A few other documents to suggest beside the one being read, newest first. */
+    private function otherDownloads(string $slug): Collection
+    {
+        return collect($this->apiService->getDownloads())
+            ->reject(fn (array $download) => ($download['slug'] ?? null) === $slug)
+            ->sortByDesc(fn (array $download) => strtotime($download['updated_at'] ?? '') ?: 0)
+            ->take(4)
+            ->values();
     }
 
     private function getPageData(): array
