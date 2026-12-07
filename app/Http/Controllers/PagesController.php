@@ -6,12 +6,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SearchBillsRequest;
 use App\Services\APIService;
+use App\Support\InlineFile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Number;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class PagesController extends Controller
@@ -250,29 +251,102 @@ class PagesController extends Controller
         return response()->view('app.pages.bill_version_page', $pageData, $billVersion ? 200 : 404);
     }
 
-    public function mediaPage(): View
+    public function mediaPage(Request $request): View
     {
-        $pageData = [
-            'page_name' => 'pages',
-            'title' => 'News & Publications',
-        ];
+        $search = trim((string) $request->query('q', ''));
+        $type = in_array($request->query('type'), ['news', 'publications'], true) ? $request->query('type') : 'all';
+        $all = collect($this->apiService->getMediaItems());
+        $isNews = fn (array $item) => (string) ($item['category_id'] ?? '') === '0';
 
-        return view('app.pages.media_page', $pageData);
+        $matches = $all
+            ->filter(fn (array $item) => match ($type) {
+                'news' => $isNews($item),
+                'publications' => ! $isNews($item),
+                default => true,
+            })
+            ->filter(fn (array $item) => $search === '' || Str::contains(
+                ($item['title'] ?? '').' '.($item['bill_title'] ?? '').' '.strip_tags($item['content'] ?? ''), $search, true
+            ))
+            ->values();
+
+        // The newest item leads the first page of the unfiltered list.
+        $featured = $search === '' && $type === 'all' ? $matches->first() : null;
+        if ($featured) {
+            $matches = $matches->slice(1)->values();
+        }
+
+        $perPage = 9;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $items = new LengthAwarePaginator($matches->forPage($page, $perPage)->values(), $matches->count(), $perPage, $page, [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]);
+
+        return view('app.pages.media_page', [
+            'page_name' => 'media',
+            'title' => 'News & Publications',
+            'items' => $items,
+            'featured' => $page === 1 ? $featured : null,
+            'counts' => [
+                'all' => $all->count(),
+                'news' => $all->filter($isNews)->count(),
+                'publications' => $all->reject($isNews)->count(),
+            ],
+            'search' => $search,
+            'type' => $type,
+        ]);
     }
 
-    public function getMediaBySlug(string $slug): View
+    public function getMediaBySlug(string $slug): Response
     {
         $publicationData = $this->apiService->getPublication($slug);
-        $publication = $publicationData['status'] ? $publicationData['data']['data'] : [];
-        $title = $publicationData['status'] ? $publication['title'] : 'Publication not found';
+        $publication = $publicationData['status'] ? ($publicationData['data']['data'] ?? []) : [];
+        $file = $publication ? InlineFile::fromDataUri($publication['media_file'] ?? null) : null;
 
         $pageData = [
-            'title' => $title,
-            'page_name' => 'pages',
+            'title' => $publication['title'] ?? 'Not Found',
+            'page_name' => 'media',
             'publication' => $publication,
+            'file' => $file?->toArray($publication['title'] ?? 'publication'),
+            'is_news' => (string) ($publication['category_id'] ?? '') === '0',
+            'content_html' => $this->safeHtml($publication['content'] ?? ''),
+            'others' => $publication
+                ? collect($this->apiService->getMediaItems())->reject(fn (array $item) => ($item['slug'] ?? null) === $slug)->take(3)->values()
+                : collect(),
         ];
 
-        return view('app.pages.single_media_page', $pageData);
+        return response()->view('app.pages.single_media_page', $pageData, $publication ? 200 : 404);
+    }
+
+    /**
+     * The photo of a News & Updates item, for cards and lists, so pages link to images
+     * instead of carrying them inline. "v" (the item's last update) keeps caches fresh.
+     */
+    public function mediaImage(Request $request, string $slug): Response
+    {
+        $key = 'media.image.'.$slug.'.'.substr(md5((string) $request->query('v')), 0, 10);
+        $image = Cache::get($key);
+
+        if (! $image) {
+            $file = InlineFile::fromDataUri(data_get($this->apiService->getPublication($slug), 'data.data.media_file'));
+            abort_unless($file?->isImage(), 404);
+            $image = ['mime' => $file->mime, 'base64' => $file->base64];
+            Cache::put($key, $image, now()->addDay());
+        }
+
+        return response(base64_decode($image['base64']), 200, [
+            'Content-Type' => $image['mime'],
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    /** Publication text is written in LegiTrack's editor: keep its formatting, drop anything that could run. */
+    private function safeHtml(string $html): string
+    {
+        $html = strip_tags($html, '<p><br><h2><h3><h4><ul><ol><li><strong><b><em><i><u><blockquote><a><table><thead><tbody><tr><th><td>');
+        $html = preg_replace('/\s+(on\w+|style)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
+
+        return preg_replace('/href\s*=\s*(["\'])\s*javascript:[^"\']*\1/i', 'href="#"', $html);
     }
 
     public function downloadsPage(Request $request): View
@@ -315,60 +389,11 @@ class PagesController extends Controller
             'title' => $download['name'] ?? 'Download Not Found',
             'page_name' => 'downloads',
             'download' => $download,
-            'file' => $download ? $this->downloadFile($download) : null,
+            'file' => $download ? InlineFile::fromDataUri($download['media_file'] ?? null)?->toArray($download['name'] ?? 'document') : null,
             'others' => $download ? $this->otherDownloads($slug) : collect(),
         ];
 
         return response()->view('app.pages.download_details_page', $pageData, $download ? 200 : 404);
-    }
-
-    /**
-     * The document LegiTrack sends inline as a data URI: its type, size and base64 body.
-     * Null when the file is missing on LegiTrack's side, so the page can say so instead
-     * of showing a viewer that never loads.
-     *
-     * @return array{mime: string, format: string, extension: string, base64: string, size: string, file_name: string}|null
-     */
-    private function downloadFile(array $download): ?array
-    {
-        if (! preg_match('/^data:([\w.+\/-]+);base64,(.+)$/s', (string) ($download['media_file'] ?? ''), $parts)) {
-            return null;
-        }
-
-        [, $mime, $base64] = $parts;
-        $bytes = (int) (strlen($base64) * 3 / 4) - substr_count(substr($base64, -2), '=');
-
-        // LegiTrack labels most files application/octet-stream, so trust the file's own
-        // opening bytes (its "magic number") first and the declared type second.
-        $extension = match (true) {
-            str_starts_with($base64, 'JVBERi0') => 'pdf',            // %PDF-
-            str_starts_with($base64, '/9j/') => 'jpg',
-            str_starts_with($base64, 'iVBORw0KGgo') => 'png',
-            str_starts_with($base64, 'R0lGOD') => 'gif',
-            default => match ($mime) {
-                'application/pdf' => 'pdf',
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/gif' => 'gif',
-                default => 'file',
-            },
-        };
-        $mime = match ($extension) {
-            'pdf' => 'application/pdf',
-            'jpg' => 'image/jpeg',
-            'png' => 'image/png',
-            'gif' => 'image/gif',
-            default => $mime,
-        };
-
-        return [
-            'mime' => $mime,
-            'format' => $extension === 'file' ? 'Document' : Str::upper($extension),
-            'extension' => $extension,
-            'base64' => $base64,
-            'size' => Number::fileSize($bytes, precision: 1),
-            'file_name' => Str::slug($download['name'] ?? 'document').'.'.($extension === 'file' ? 'bin' : $extension),
-        ];
     }
 
     /** A few other documents to suggest beside the one being read, newest first. */

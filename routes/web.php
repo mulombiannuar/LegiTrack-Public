@@ -65,6 +65,7 @@ Route::controller(PagesController::class)
         Route::get('about-us', 'aboutPage')->name('about-us');
         Route::get('downloads/{slug}', 'getDownloadBySlug')->name('get-download');
         Route::get('media/{slug}', 'getMediaBySlug')->name('get-media');
+        Route::get('media/{slug}/image', 'mediaImage')->name('media-image')->middleware('throttle:120,1');
         Route::get('unfollow/{token}', 'unfollowFromEmail')->name('unfollow')->middleware('throttle:20,1');
         // e.g. /finance-bill-2026/versions/2.0: the Bill's slug and the version number, never a database id.
         Route::get('{slug}/versions/{number}', 'getBillVersion')->where('number', '[0-9]+(\\.[0-9]+)?')->name('bill-version');

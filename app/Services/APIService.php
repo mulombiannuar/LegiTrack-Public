@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Interfaces\APIRepositoryInterface;
+use App\Support\InlineFile;
 use Illuminate\Support\Facades\Cache;
 
 class APIService
@@ -377,6 +378,46 @@ class APIService
     public function getPublication(string $slug): array
     {
         return $this->apiRepository->getPublication($slug);
+    }
+
+    /**
+     * Every published News & Updates item and Publication, newest first, without its file:
+     * LegiTrack sends each file inline, so the list keeps only what the file is (photo or
+     * PDF, format, size). Photos are served by PagesController::mediaImage. Kept for five
+     * minutes when the call succeeds.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getMediaItems(): array
+    {
+        $cached = Cache::get('media.items');
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $response = $this->apiRepository->getPublications(['paginate' => 200, 'page' => 1]);
+        if (! ($response['status'] ?? false)) {
+            return [];
+        }
+
+        $items = collect($this->unwrap($response, 'data.data'))
+            ->map(function (array $item) {
+                $file = InlineFile::fromDataUri($item['media_file'] ?? null);
+                unset($item['media_file']);
+
+                return $item + [
+                    'file_kind' => $file?->isPdf() ? 'pdf' : ($file?->isImage() ? 'image' : null),
+                    'file_format' => $file?->format(),
+                    'file_size' => $file?->size(),
+                ];
+            })
+            ->sortByDesc(fn (array $item) => strtotime($item['created_at'] ?? '') ?: 0)
+            ->values()
+            ->all();
+
+        Cache::put('media.items', $items, now()->addMinutes(5));
+
+        return $items;
     }
 
     public function getPublications(array $params): array
