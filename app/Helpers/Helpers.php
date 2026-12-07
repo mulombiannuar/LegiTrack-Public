@@ -25,3 +25,16 @@ if (! function_exists('format_date')) {
         return Carbon::parse($dateString)->format($format);
     }
 }
+
+if (! function_exists('versioned_asset')) {
+    /**
+     * URL of a file in public/ with its modification time appended (?v=…), so browsers and
+     * proxies fetch the new file after each deploy instead of serving a cached copy.
+     */
+    function versioned_asset(string $path): string
+    {
+        $file = public_path($path);
+
+        return asset($path).(is_file($file) ? '?v='.filemtime($file) : '');
+    }
+}
