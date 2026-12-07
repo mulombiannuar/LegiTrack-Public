@@ -7,7 +7,7 @@
  <script src="{{ asset('plugins/raty/jquery.raty-fa.js') }}"></script>
  <script src="{{ asset('plugins/slick/slick.min.js') }}"></script>
  <script src="{{ asset('plugins/select2/js/select2.min.js') }}"></script>
- <script src="{{ asset('js/script.js') }}"></script>
+ <script src="{{ versioned_asset('js/script.js') }}"></script>
  <script>
      document.addEventListener('DOMContentLoaded', function() {
 
