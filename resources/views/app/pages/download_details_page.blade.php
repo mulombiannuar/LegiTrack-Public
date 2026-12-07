@@ -42,7 +42,7 @@
                     </div>
                     <div class="dl-fact">
                         <dt>Pages</dt>
-                        <dd id="dl-pages">{{ $file && $file['extension'] === 'pdf' ? 'Counting…' : '—' }}</dd>
+                        <dd data-doc-pages>{{ $file && $file['extension'] === 'pdf' ? 'Counting…' : '—' }}</dd>
                     </div>
                     <div class="dl-fact">
                         <dt>Last updated</dt>
@@ -55,12 +55,12 @@
                         @if ($paragraphs->isNotEmpty())
                             <div class="dl-panel dl-about">
                                 <h2 class="dl-panel__title">About this document</h2>
-                                <div class="dl-about__text" id="dl-about-text">
+                                <div class="dl-about__text" id="dl-about-text" data-fold>
                                     @foreach ($paragraphs as $paragraph)
                                         <p>{{ $paragraph }}</p>
                                     @endforeach
                                 </div>
-                                <button type="button" class="dl-readmore" id="dl-readmore" hidden>Read more <i class="fa fa-angle-down" aria-hidden="true"></i></button>
+                                <button type="button" class="dl-readmore" data-fold-toggle="dl-about-text" hidden>Read more <i class="fa fa-angle-down" aria-hidden="true"></i></button>
                             </div>
                         @endif
 
@@ -72,10 +72,10 @@
                                 </span>
                                 @if ($file)
                                     <span class="dl-viewer__actions">
-                                        <button type="button" class="dl-btn dl-btn--ghost" data-dl-open>
+                                        <button type="button" class="dl-btn dl-btn--ghost" data-doc-open>
                                             <i class="fa fa-external-link" aria-hidden="true"></i> Open in new tab
                                         </button>
-                                        <button type="button" class="dl-btn" data-dl-download>
+                                        <button type="button" class="dl-btn" data-doc-download>
                                             <i class="fa fa-download" aria-hidden="true"></i> Download
                                         </button>
                                     </span>
@@ -106,7 +106,7 @@
                             <h2 class="dl-panel__title">Get a copy</h2>
                             @if ($file)
                                 <p class="dl-side__meta">{{ $file['format'] }} &middot; {{ $file['size'] }}</p>
-                                <button type="button" class="dl-btn dl-btn--block" data-dl-download>
+                                <button type="button" class="dl-btn dl-btn--block" data-doc-download>
                                     <i class="fa fa-download" aria-hidden="true"></i> Download {{ $file['format'] }}
                                 </button>
                                 <a href="#read" class="dl-btn dl-btn--ghost dl-btn--block">
@@ -115,7 +115,7 @@
                             @else
                                 <p class="dl-side__meta">The file is not available right now.</p>
                             @endif
-                            <button type="button" class="dl-share" id="dl-copy" data-url="{{ url()->current() }}">
+                            <button type="button" class="dl-share" data-copy-link="{{ url()->current() }}">
                                 <i class="fa fa-link" aria-hidden="true"></i> <span>Copy link to this page</span>
                             </button>
                         </div>
@@ -162,96 +162,16 @@
 @endif
 
 @if ($download)
-    @php
-        $fileForScript = $file ? array_intersect_key($file, array_flip(['base64', 'mime', 'file_name', 'extension'])) : null;
-    @endphp
     @push('scripts')
+        @if ($file)
+            @php
+                $docFile = array_intersect_key($file, array_flip(['base64', 'mime', 'file_name', 'extension']));
+            @endphp
+            <script type="application/json" id="doc-file">{!! json_encode($docFile, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) !!}</script>
+        @endif
         @if ($file && $file['extension'] === 'pdf')
             <script src="{{ asset('lib/js/dflip.min.js') }}" type="text/javascript"></script>
         @endif
-        <script>
-            jQuery(function($) {
-                var file = @json($fileForScript);
-                var blobUrl = null;
-
-                // Decode the document once; the same Blob URL serves "Open in new tab" and "Download".
-                function fileUrl() {
-                    if (!blobUrl) {
-                        var bytes = atob(file.base64);
-                        var buffer = new Uint8Array(bytes.length);
-                        for (var i = 0; i < bytes.length; i++) {
-                            buffer[i] = bytes.charCodeAt(i);
-                        }
-                        blobUrl = URL.createObjectURL(new Blob([buffer], { type: file.mime }));
-                    }
-                    return blobUrl;
-                }
-
-                if (file) {
-                    $('[data-dl-open]').on('click', function() {
-                        window.open(fileUrl(), '_blank', 'noopener');
-                    });
-
-                    $('[data-dl-download]').on('click', function() {
-                        var link = document.createElement('a');
-                        link.href = fileUrl();
-                        link.download = file.file_name;
-                        document.body.appendChild(link);
-                        link.click();
-                        link.remove();
-                    });
-                }
-
-                if (file && file.extension === 'pdf') {
-                    // On phones a page is narrow, so size the viewer to the width rather than the screen height.
-                    var stageWidth = $('#flipbookContainer').width();
-                    var viewerHeight = window.innerWidth < 768
-                        ? Math.round(Math.min(stageWidth * 1.5, window.innerHeight - 120))
-                        : Math.max(520, Math.min(window.innerHeight - 160, 860));
-                    $('#flipbookContainer').flipBook('data:application/pdf;base64,' + file.base64, {
-                        height: viewerHeight,
-                        duration: 700,
-                        backgroundColor: '#eef1f5',
-                    });
-
-                    // Page count, read with the PDF.js that the flip-book viewer loads.
-                    var tries = 0;
-                    (function countPages() {
-                        if (window.pdfjsLib && pdfjsLib.getDocument) {
-                            pdfjsLib.getDocument({ data: atob(file.base64) }).promise
-                                .then(function(pdf) { $('#dl-pages').text(pdf.numPages); })
-                                .catch(function() { $('#dl-pages').text('—'); });
-                        } else if (++tries < 40) {
-                            setTimeout(countPages, 250);
-                        } else {
-                            $('#dl-pages').text('—');
-                        }
-                    })();
-                }
-
-                // Long descriptions start folded so the document stays near the top.
-                var $text = $('#dl-about-text');
-                if ($text.length && $text[0].scrollHeight > 260) {
-                    $text.addClass('is-folded');
-                    $('#dl-readmore').prop('hidden', false).on('click', function() {
-                        var folded = $text.toggleClass('is-folded').hasClass('is-folded');
-                        $(this).html(folded ? 'Read more <i class="fa fa-angle-down" aria-hidden="true"></i>' : 'Show less <i class="fa fa-angle-up" aria-hidden="true"></i>');
-                    });
-                }
-
-                $('#dl-copy').on('click', function() {
-                    var $btn = $(this);
-                    var done = function() {
-                        $btn.addClass('is-done').find('span').text('Link copied');
-                        setTimeout(function() { $btn.removeClass('is-done').find('span').text('Copy link to this page'); }, 2500);
-                    };
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText($btn.data('url')).then(done);
-                    } else {
-                        window.prompt('Copy this link:', $btn.data('url'));
-                    }
-                });
-            });
-        </script>
+        <script src="{{ versioned_asset('js/document-page.js') }}"></script>
     @endpush
 @endif
