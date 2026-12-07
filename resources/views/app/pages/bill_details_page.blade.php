@@ -117,32 +117,37 @@
                         </div>
 
                         <div class="content mt-1">
-                            <ul class="nav nav-pills" id="bill-tab" role="tablist">
+                            <ul class="nav nav-pills bill-tabs" id="bill-tab" role="tablist">
+                                {{-- Order follows what readers want most: what the Bill is, where it is, how to respond, then detail. --}}
                                 <li class="nav-item">
                                     <a class="nav-link active" id="bill-home-tab" data-toggle="pill" href="#bill-home"
-                                        role="tab" aria-controls="bill-home" aria-selected="true">Bill Information</a>
+                                        role="tab" aria-controls="bill-home" aria-selected="true">Overview</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" id="bill-passage-tab" data-toggle="pill" href="#bill-passage"
-                                        role="tab" aria-controls="bill-passage" aria-selected="false">Journey through {{ $legislature['body'] }}</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" id="bill-sponsor-tab" data-toggle="pill" href="#bill-sponsor"
-                                        role="tab" aria-controls="bill-sponsor" aria-selected="false">Bill Sponsor</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" id="bill-versions-tab" data-toggle="pill" href="#bill-versions"
-                                        role="tab" aria-controls="bill-versions" aria-selected="false">Bill Versions</a>
+                                        role="tab" aria-controls="bill-passage" aria-selected="false"
+                                        title="Journey through {{ $legislature['body'] }}">Journey</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" id="bill-review-tab" data-toggle="pill" href="#bill-review"
-                                        role="tab" aria-controls="bill-review" aria-selected="false">Feedback &
-                                        Review</a>
+                                        role="tab" aria-controls="bill-review" aria-selected="false">Have your say
+                                        @if (($participation['status'] ?? null) === 'open')
+                                            <span class="bill-tabs__dot" title="Open for public comment"></span>
+                                        @endif
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="bill-versions-tab" data-toggle="pill" href="#bill-versions"
+                                        role="tab" aria-controls="bill-versions" aria-selected="false">Versions</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="bill-sponsor-tab" data-toggle="pill" href="#bill-sponsor"
+                                        role="tab" aria-controls="bill-sponsor" aria-selected="false">Sponsor</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" id="bill-publications-tab" data-toggle="pill"
                                         href="#bill-publications" role="tab" aria-controls="bill-publications"
-                                        aria-selected="false">News & Publications</a>
+                                        aria-selected="false">News</a>
                                 </li>
                             </ul>
                             <div class="tab-content" id="bill-tabContent">
@@ -175,76 +180,196 @@
                                 {{-- Bill Sponsor --}}
                                 <div class="tab-pane fade" id="bill-sponsor" role="tabpanel"
                                     aria-labelledby="bill-sponsor-tab">
-                                    <h3 class="tab-title">Bill Sponsor</h3>
-                                    <div class="widget user text-center">
-                                        <img width="300px;" class="rounded-circle img-fluid mb-4 px-5"
-                                            src="{{ $bill_sponsor['profile_image'] }}"
-                                            alt="{{ ucwords($bill_sponsor['full_name']) }}">
-                                        <h4><a href="#">{{ ucwords($bill_sponsor['full_name']) }}</a></h4>
-                                        @if ($user_positions)
-                                            <p class="member-time p-150">{{ $user_positions }}</p>
-                                        @endif
-                                        <ul class="list-inline mt-20">
-                                            <li class="list-inline-item"><a
-                                                    href="{{ route('sponsor-bills', ['sponsor_id' => $bill_sponsor['id']]) }}"
-                                                    class="btn btn-contact d-inline-block  btn-primary px-lg-5 my-1 px-md-3">View
-                                                    All Bills Sponsored</a>
-                                            </li>
-                                        </ul>
-                                    </div>
+                                    @php
+                                        $sponsorName = ucwords($bill_sponsor['full_name'] ?? $sponsor);
+                                        // Structured details from LegiTrack: house positions, and committees from both
+                                        // committee positions and committee memberships (merged, one entry per committee).
+                                        $rawPositions = collect($bill_sponsor['positions'] ?? []);
+                                        $positions = $rawPositions->whereNull('committee')
+                                            ->map(fn($p) => $p['title'] . (!empty($p['represents']) ? ' (' . ucwords(strtolower($p['represents'])) . ')' : ''))
+                                            ->filter()->unique()->values();
+                                        if ($rawPositions->isEmpty() && is_string($user_positions) && $user_positions !== '') {
+                                            $positions = collect(explode(', ', $user_positions))->map(fn($p) => trim($p))->filter()->values();
+                                        }
+                                        $committees = $rawPositions->whereNotNull('committee')
+                                            ->map(fn($p) => ['name' => $p['committee'], 'role' => $p['title']])
+                                            ->concat($bill_sponsor['committees'] ?? [])
+                                            ->unique('name')->sortBy('name')->values();
+                                        $partyName = $bill_sponsor['party_name'] ?? null;
+                                        $bio = trim((string) ($bill_sponsor['bio'] ?? ''));
+                                        $represents = array_filter([
+                                            'Constituency' => isset($bill_sponsor['constituency_name']) ? ucwords(strtolower($bill_sponsor['constituency_name'])) : null,
+                                            'County' => isset($bill_sponsor['county_name']) ? ucwords(strtolower($bill_sponsor['county_name'])) : null,
+                                            'Ward' => isset($bill_sponsor['ward_name']) ? ucwords(strtolower($bill_sponsor['ward_name'])) : null,
+                                        ]);
+                                        $initials = collect(explode(' ', preg_replace('/^(Hon\.?|Dr\.?|Prof\.?)\s+/i', '', $sponsorName)))
+                                            ->filter()->take(2)->map(fn($w) => mb_substr($w, 0, 1))->implode('');
+                                    @endphp
+                                    @if (!empty($bill_sponsor['id']))
+                                        <div class="sponsor-profile">
+                                            <div class="sponsor-id">
+                                                @if (!empty($bill_sponsor['profile_image']))
+                                                    <img class="sponsor-photo" src="{{ $bill_sponsor['profile_image'] }}" alt="">
+                                                @else
+                                                    <span class="sponsor-photo sponsor-photo--initials" aria-hidden="true">{{ $initials }}</span>
+                                                @endif
+                                                <div>
+                                                    <p class="sponsor-eyebrow">Sponsor of this Bill</p>
+                                                    <h3 class="sponsor-name">{{ $sponsorName }}</h3>
+                                                    @if ($positions->isNotEmpty())
+                                                        <p class="sponsor-role">{{ $positions->first() }}</p>
+                                                    @endif
+                                                    @if ($sponsorshipType)
+                                                        <span class="sponsor-chip"><i class="fa fa-address-book-o" aria-hidden="true"></i> {{ $sponsorshipType }}</span>
+                                                    @endif
+                                                </div>
+                                            </div>
+
+                                            <dl class="sponsor-facts">
+                                                @foreach ($represents as $label => $value)
+                                                    <div>
+                                                        <dt>{{ $label }}</dt>
+                                                        <dd>{{ $value }}</dd>
+                                                    </div>
+                                                @endforeach
+                                                @if ($partyName)
+                                                    <div>
+                                                        <dt>Party</dt>
+                                                        <dd>{{ $partyName }}</dd>
+                                                    </div>
+                                                @endif
+                                                <div>
+                                                    <dt>Bills sponsored</dt>
+                                                    <dd>{{ number_format($sponsor_bills['total']) }}</dd>
+                                                </div>
+                                            </dl>
+
+                                            @if ($bio !== '')
+                                                <div class="sponsor-section">
+                                                    <h4 class="sponsor-section__title">About {{ $sponsorName }}</h4>
+                                                    <p class="sponsor-bio">{!! nl2br(e($bio)) !!}</p>
+                                                </div>
+                                            @endif
+
+                                            @if ($positions->count() > 1)
+                                                <div class="sponsor-section">
+                                                    <h4 class="sponsor-section__title">Positions held</h4>
+                                                    <ul class="sponsor-positions">
+                                                        @foreach ($positions as $position)
+                                                            <li>{{ $position }}</li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                            @endif
+
+                                            @if ($committees->isNotEmpty())
+                                                <div class="sponsor-section">
+                                                    <h4 class="sponsor-section__title">Committees</h4>
+                                                    <ul class="sponsor-committees">
+                                                        @foreach ($committees as $committee)
+                                                            <li>
+                                                                <span>{{ $committee['name'] }}</span>
+                                                                @if (!empty($committee['role']))
+                                                                    <span class="sponsor-committees__role {{ $committee['role'] === 'Chairperson' ? 'is-chair' : '' }}">{{ $committee['role'] }}</span>
+                                                                @endif
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                            @endif
+
+                                            <div class="sponsor-section">
+                                                <h4 class="sponsor-section__title">Other Bills by {{ $sponsorName }}</h4>
+                                                @if (count($sponsor_bills['bills']))
+                                                    <ul class="sponsor-bills">
+                                                        @foreach ($sponsor_bills['bills'] as $other)
+                                                            <li>
+                                                                <a href="{{ route('get-bill-details', $other['slug']) }}">
+                                                                    <span class="sponsor-bills__title">{{ $other['title'] }}</span>
+                                                                    <span class="sponsor-bills__meta">
+                                                                        @if ($other['number']){{ $other['number'] }} &middot; @endif{{ $other['stage'] }}
+                                                                    </span>
+                                                                </a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                @else
+                                                    <p class="text-muted mb-0">This is the only published Bill sponsored by {{ $sponsorName }}.</p>
+                                                @endif
+                                                @if ($sponsor_bills['total'] > 1)
+                                                    <a href="{{ route('sponsor-bills', ['sponsor_id' => $bill_sponsor['id']]) }}" class="sponsor-all">
+                                                        See all {{ number_format($sponsor_bills['total']) }} Bills sponsored
+                                                        <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @else
+                                        <h3 class="tab-title">Sponsor</h3>
+                                        <p class="text-muted">Details of this Bill's sponsor are not available right now.</p>
+                                    @endif
                                 </div>
 
                                 {{-- Bill Versions --}}
                                 <div class="tab-pane fade" id="bill-versions" role="tabpanel"
                                     aria-labelledby="bill-versions-tab">
-                                    <h3 class="tab-title">Bill Versions ({{ count($bill_versions) }})</h3>
-                                    {{-- What changed between two published versions --}}
+                                    @php
+                                        // Newest first: readers usually want the current text.
+                                        $versionsNewestFirst = collect($bill_versions)
+                                            ->sortByDesc(fn($v) => (float) ($v['version_number'] ?? 0))
+                                            ->values();
+                                    @endphp
+                                    <div class="versions-head">
+                                        <h3 class="tab-title mb-1">Versions of this Bill</h3>
+                                        <p class="text-muted mb-0">
+                                            @if ($versionsNewestFirst->isNotEmpty())
+                                                A Bill's text changes as it moves through the House. Each version below
+                                                is the text as it stood at that stage, newest first.
+                                            @else
+                                                No version of this Bill has been published yet. Check back later.
+                                            @endif
+                                        </p>
+                                        {{-- What changed between two published versions --}}
                                     @if (count($bill_versions) > 1)
                                         <p class="lt-compare-link"><a href="{{ route('bill-compare', request()->route('slug')) }}"><i class="fa fa-exchange" aria-hidden="true"></i> {{ __('See what changed between versions') }}</a></p>
                                     @endif
-                                    @if ($bill_versions)
-                                        <table class="table table-sm table-bordered table-hover product-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>S.N</th>
-                                                    <th>Version</th>
-                                                    <th>During Stage</th>
-                                                    <th>Date Created</th>
-                                                    <th>View</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach ($bill_versions as $bill_version)
-                                                    <tr>
-                                                        <td>{{ $loop->iteration }}</td>
-                                                        <td>
-                                                            <a title="Click to view this bill version"
-                                                                href="{{ route('bill-version', [$bill_version['bill_slug'] ?? $slug, $bill_version['version_number']]) }}">
-                                                                V{{ $bill_version['version_number'] }}
-                                                            </a>
-                                                        </td>
-                                                        <td>{{ $bill_version['bill_stage_name'] }} Stage</td>
-                                                        <td>{{ format_date($bill_version['created_at'], 'd M. Y h:i A') }}
-                                                        </td>
-                                                        <td>
-                                                            <a title="Click to view this bill version"
-                                                                href="{{ route('bill-version', [$bill_version['bill_slug'] ?? $slug, $bill_version['version_number']]) }}"
-                                                                class="btn btn-sm btn-main-sm"><i
-                                                                    class="fa fa-sign-in"></i>
-                                                                View Version</a>
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    @else
-                                        <div class="row p-lg-3 p-sm-5 p-4 justify-content-center">
-                                            <div class="w-100 alert alert-warning font-weight-bold">
-                                                No bills versions are available for "{{ $billTitle }}". Please check
-                                                back
-                                                later
-                                            </div>
-                                        </div>
+                                    </div>
+                                    @if ($versionsNewestFirst->isNotEmpty())
+                                        <ol class="version-list">
+                                            @foreach ($versionsNewestFirst as $bill_version)
+                                                @php
+                                                    $versionDate = $bill_version['date_published'] ?? null ?: $bill_version['created_at'];
+                                                    $outcome = $bill_version['bill_stage_outcome_name'] ?? null;
+                                                @endphp
+                                                <li class="version-item {{ $loop->first ? 'is-latest' : '' }}">
+                                                    <a class="version-card" href="{{ route('bill-version', [$bill_version['bill_slug'] ?? $slug, $bill_version['version_number']]) }}">
+                                                        <span class="version-doc" aria-hidden="true">
+                                                            <i class="fa fa-file-text-o"></i>
+                                                            <span class="version-doc__no">v{{ $bill_version['version_number'] }}</span>
+                                                        </span>
+                                                        <span class="version-body">
+                                                            <span class="version-title">
+                                                                Version {{ $bill_version['version_number'] }}
+                                                                @if ($loop->first)
+                                                                    <span class="version-badge">Latest</span>
+                                                                @endif
+                                                            </span>
+                                                            <span class="version-meta">
+                                                                <span><i class="fa fa-flag-o" aria-hidden="true"></i>
+                                                                    {{ $bill_version['bill_stage_name'] }} stage</span>
+                                                                @if ($outcome)
+                                                                    <span><i class="fa fa-check-circle-o" aria-hidden="true"></i>
+                                                                        {{ $outcome }}</span>
+                                                                @endif
+                                                                <span><i class="fa fa-calendar-o" aria-hidden="true"></i>
+                                                                    <time datetime="{{ \Illuminate\Support\Carbon::parse($versionDate)->toDateString() }}">{{ format_date($versionDate, 'j M Y') }}</time></span>
+                                                            </span>
+                                                        </span>
+                                                        <span class="version-action">Read <span class="d-none d-sm-inline">this version</span>
+                                                            <i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+                                                    </a>
+                                                </li>
+                                            @endforeach
+                                        </ol>
                                     @endif
                                 </div>
 
@@ -473,5 +598,46 @@
             $(type).on('change', sync);
             sync();
         })();
+    </script>
+@endpush
+@push('scripts')
+    <script>
+        // Bill tabs: open the tab a link points to (#bill-review, or anything inside a tab such as
+        // #make-a-submission), keep the URL in step so a tab can be shared or reloaded, and keep
+        // the active tab in view when the tab bar scrolls sideways on small screens.
+        $(function () {
+            var $tabs = $('#bill-tab');
+            if (!$tabs.length) { return; }
+
+            function showFor(hash, scroll) {
+                if (!hash || hash === '#') { return false; }
+                var $target = $(hash);
+                if (!$target.length) { return false; }
+                var $pane = $target.hasClass('tab-pane') ? $target : $target.closest('.tab-pane');
+                if (!$pane.length) { return false; }
+                $tabs.find('a[href="#' + $pane.attr('id') + '"]').tab('show');
+                if (scroll) {
+                    setTimeout(function () {
+                        var $to = $target.is($pane) ? $tabs : $target;
+                        $('html, body').animate({ scrollTop: $to.offset().top - 90 }, 300);
+                    }, 160);
+                }
+                return true;
+            }
+
+            showFor(window.location.hash, true);
+
+            $tabs.on('shown.bs.tab', 'a', function (e) {
+                history.replaceState(null, '', e.target.hash);
+                var bar = $tabs[0];
+                var link = e.target.parentNode;
+                bar.scrollTo({ left: link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2, behavior: 'smooth' });
+            });
+
+            // In-page links elsewhere on the page (e.g. the "Make a submission" button).
+            $(document).on('click', 'a[href^="#"]:not([data-toggle])', function (e) {
+                if (showFor(this.hash, true)) { e.preventDefault(); }
+            });
+        });
     </script>
 @endpush

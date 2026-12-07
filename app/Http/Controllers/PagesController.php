@@ -116,6 +116,31 @@ class PagesController extends Controller
     }
 
     /**
+     * How many Bills a sponsor has, and up to three of them other than the one being viewed.
+     *
+     * @return array{total: int, bills: array<int, array{slug: string, title: string, stage: ?string, number: ?string}>}
+     */
+    private function sponsorOtherBills(int $sponsorId, int $currentBillId): array
+    {
+        $result = $this->apiService->getBills(['sponsor_id' => $sponsorId, 'paginate' => 4, 'page' => 1]);
+
+        $bills = collect($result['data'] ?? [])
+            ->reject(fn ($bill) => (int) ($bill['id'] ?? 0) === $currentBillId)
+            ->take(3)
+            ->map(fn ($bill) => [
+                'slug' => data_get($bill, 'attributes.slug'),
+                'title' => data_get($bill, 'attributes.title'),
+                'stage' => data_get($bill, 'attributes.bill_stage_name'),
+                'number' => data_get($bill, 'attributes.published_bill_number'),
+            ])
+            ->filter(fn ($bill) => $bill['slug'] && $bill['title'])
+            ->values()
+            ->all();
+
+        return ['total' => (int) ($result['total'] ?? 0), 'bills' => $bills];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function billFilters(SearchBillsRequest $request): array
@@ -182,6 +207,7 @@ class PagesController extends Controller
         $billFeedbacks = $billFeedbacks['status'] ? $billFeedbacks['data']['data'] : [];
 
         $billSponsorPositions = isset($billSponsor['id']) ? $this->apiService->getUserPositions((int) $billSponsor['id']) : [];
+        $sponsorBills = isset($billSponsor['id']) ? $this->sponsorOtherBills((int) $billSponsor['id'], $billId) : ['total' => 0, 'bills' => []];
 
         $pageData = [
             'bill' => $billData,
@@ -192,6 +218,7 @@ class PagesController extends Controller
             'bill_feedbacks' => $billFeedbacks,
             'bill_completed_stages' => $billCompletedStages,
             'user_positions' => $billSponsorPositions['data'] ?? [],
+            'sponsor_bills' => $sponsorBills,
             // The committee's call for memoranda (Art. 118): open, upcoming or closed
             'participation' => $publicBill['participation'] ?? $bill['participation'] ?? null,
             'public_bill' => $publicBill,

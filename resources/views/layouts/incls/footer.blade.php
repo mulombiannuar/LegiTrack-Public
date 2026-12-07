@@ -2,24 +2,25 @@
  <footer class="footer footer-bottom section section-sm">
      <!-- Container Start -->
      <div class="container">
-         <div class="row">
-             <div class="col-lg-6 text-center text-lg-left mb-3 mb-lg-0">
+         <div class="footer-top">
+             <div class="footer-brand">
                  <img src="{{ ($site['logos']['custom'] ?? false) ? $site['logos']['logo_white'] : asset('images/logos/legitrack-logo-white.png') }}" alt="{{ $legislature['name'] ?? 'LegiTrack' }}" class="footer-logo">
-                 <!-- Copyright -->
-                 <div class="copyright">
-                     <p>Copyright &copy;
-                         <script>
-                             var CurrentYear = new Date().getFullYear()
-                             document.write(CurrentYear)
-                         </script>. Designed & Developed by <a href="https://mulan.co.ke">Mulan Technologies</a>
-                         | <a href="{{ route('privacy-policy') }}">Privacy Policy</a>
-                     </p>
-                 </div>
+                 <p class="footer-tagline">Follow Bills through Parliament and have your say on them.</p>
              </div>
-             <div class="col-lg-6">
-                 <!-- Social Icons -->
-                 @include('partials.site_social', ['class' => 'social-media-icons text-center text-lg-right'])
-             </div>
+             @include('partials.site_social', ['class' => 'social-media-icons footer-social'])
+         </div>
+
+         <div class="footer-legal">
+             <p class="copyright">&copy; {{ date('Y') }} LegiTrack. Designed &amp; developed by
+                 <a href="https://mulan.co.ke">Mulan Technologies</a>.</p>
+             <nav aria-label="Footer">
+                 <ul class="footer-links">
+                     <li><a href="{{ route('about-us') }}">About</a></li>
+                     <li><a href="{{ route('contact-us') }}">Contact</a></li>
+                     <li><a href="{{ route('privacy-policy') }}"
+                             @if (request()->routeIs('privacy-policy')) aria-current="page" @endif>Privacy Policy</a></li>
+                 </ul>
+             </nav>
          </div>
      </div>
      <!-- Container End -->
