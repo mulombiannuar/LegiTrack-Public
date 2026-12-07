@@ -115,4 +115,6 @@ interface APIRepositoryInterface
     public function saveContact(array $params): array;
 
     public function getDownload(string $slug): array;
+
+    public function getDownloads(array $params): array;
 }

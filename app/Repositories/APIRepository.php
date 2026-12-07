@@ -296,6 +296,11 @@ class APIRepository implements APIRepositoryInterface
         return $this->apiCallService->post('api/save-contact', 'Failed to submit contact details', $params);
     }
 
+    public function getDownloads(array $params): array
+    {
+        return $this->apiCallService->post('api/get-downloads', 'Failed to fetch downloads', $params);
+    }
+
     public function getDownload(string $slug): array
     {
         return $this->apiCallService->get('api/get-download/'.rawurlencode($slug), 'Failed to fetch download details');
